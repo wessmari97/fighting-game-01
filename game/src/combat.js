@@ -1,0 +1,109 @@
+// Silat Street — hit resolution: damage, block, meter, hit-stop, sparks, KO.
+import { ATTACKS, CFG, SPARK_COLORS } from './config.js';
+import { attackHitbox, hurtbox } from './fighters.js';
+
+export function spawnSparks(game, x, y, n, big) {
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + 0.4;
+    const sp = (big ? 7 : 4) * (0.5 + ((i * 37) % 10) / 14);
+    game.sparks.push({
+      x, y,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp - 2,
+      life: big ? 22 : 14,
+      maxLife: big ? 22 : 14,
+      size: big ? 8 : 4,
+      big,
+      color: SPARK_COLORS[i % SPARK_COLORS.length],
+    });
+  }
+}
+
+export function spawnBlockSpark(game, x, y) {
+  for (let i = 0; i < 6; i++) {
+    game.sparks.push({
+      x, y: y - 20 + i * 8,
+      vx: (i % 2 === 0 ? 2.5 : -2.5),
+      vy: -1,
+      life: 10, maxLife: 10, size: 3,
+      color: '#9fd8ff',
+    });
+  }
+}
+
+export function updateSparks(game) {
+  for (const s of game.sparks) {
+    s.x += s.vx;
+    s.y += s.vy;
+    s.vy += 0.25;
+    s.life -= 1;
+  }
+  game.sparks = game.sparks.filter((s) => s.life > 0);
+}
+
+// Resolve one attacker's active hitbox against the defender.
+function resolveAttack(att, def, game) {
+  const hb = attackHitbox(att);
+  if (!hb || att.hasHit) return;
+  const hurt = hurtbox(def);
+  const overlap =
+    hb.x1 > hurt.x0 && hb.x0 < hurt.x1 && hb.yBot > hurt.yTop && hb.yTop < hurt.yBot;
+  if (!overlap) return;
+  att.hasHit = true;
+  const atk = ATTACKS[att.attack];
+  const hitX = att.dir > 0 ? Math.min(hb.x1, hurt.x1) : Math.max(hb.x0, hurt.x0);
+  const hitY = (hb.yTop + hb.yBot) / 2;
+  const facingAttacker = def.dir === -att.dir;
+
+  if (def.blocking && facingAttacker && def.state !== 'hit') {
+    // Blocked: chip damage only, guard flash + clang.
+    def.hp = Math.max(0, def.hp - 1);
+    def.meter = Math.min(CFG.METER_MAX, def.meter + 2);
+    att.meter = Math.min(CFG.METER_MAX, att.meter + 2);
+    def.vx = att.dir * 2;
+    def.x += def.vx;
+    spawnBlockSpark(game, hitX, hitY);
+    game.hitstop = Math.max(game.hitstop, 2);
+    if (game.sfx) game.sfx.block();
+    return;
+  }
+
+  const dmg = att.attack === 'punch' ? att.punchDamage
+    : att.attack === 'kick' ? att.kickDamage : atk.damage;
+  def.hp = Math.max(0, def.hp - dmg);
+  def.meter = Math.min(CFG.METER_MAX, def.meter + 4);
+  att.meter = Math.min(CFG.METER_MAX, att.meter + atk.meter);
+  def.state = 'hit';
+  def.stateT = 0;
+  def.hitstun = atk.hitstun;
+  def.flash = 6;
+  def.blocking = false;
+  def.crouching = false;
+  def.vx = att.dir * atk.kb;
+  def.x += def.vx;
+  spawnSparks(game, hitX, hitY, att.attack === 'special' ? 22 : 12, att.attack === 'special');
+  game.hitstop = Math.max(game.hitstop, atk.hitstop);
+  game.shake = Math.max(game.shake, atk.shake);
+  if (game.sfx) {
+    if (att.attack === 'punch') game.sfx.punch();
+    else if (att.attack === 'kick') game.sfx.kick();
+    else game.sfx.special();
+  }
+  if (def.hp <= 0) game.onKO(att, def);
+}
+
+export function resolveCombat(game) {
+  const [a, b] = game.fighters;
+  resolveAttack(a, b, game);
+  resolveAttack(b, a, game);
+  // Bodies cannot pass through each other.
+  const dx = b.x - a.x;
+  if (Math.abs(dx) < CFG.BODY_PUSH && a.state !== 'ko' && b.state !== 'ko') {
+    const push = (CFG.BODY_PUSH - Math.abs(dx)) / 2;
+    const dir = dx >= 0 ? 1 : -1;
+    a.x -= dir * push;
+    b.x += dir * push;
+    if (a.x < CFG.MIN_X) a.x = CFG.MIN_X;
+    if (b.x > CFG.MAX_X) b.x = CFG.MAX_X;
+  }
+}
