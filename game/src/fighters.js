@@ -9,12 +9,14 @@ export const FIGHTERS = {
     id: 'bara',
     name: 'BARA',
     style: 'Harimau',
-    color: '#e8442e', // gi trim / headband
+    color: '#e8442e', // headband / trim
     dark: '#8f1f10',
-    gi: '#f2e3c2',
     sash: '#c22a1a',
     skin: '#8a5a3b',
-    pants: '#3a2a22',
+    skinDark: '#6e4527',
+    skinLight: '#a97a52',
+    shorts: '#12806f', // teal boxing shorts, like the reference
+    glove: '#e8442e', // red gloves
     speed: 4.7,
     punchDamage: 7,
     kickDamage: 11,
@@ -27,10 +29,12 @@ export const FIGHTERS = {
     style: 'Merpati',
     color: '#1f8fa8',
     dark: '#0d4a5c',
-    gi: '#e6f0ee',
     sash: '#14657a',
     skin: '#a9744f',
-    pants: '#22303a',
+    skinDark: '#8a5c38',
+    skinLight: '#c08a5e',
+    shorts: '#2456c8', // royal blue boxing shorts
+    glove: '#1f8fa8', // blue gloves
     speed: 3.9,
     punchDamage: 6,
     kickDamage: 12,

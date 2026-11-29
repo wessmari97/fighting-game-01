@@ -1,4 +1,4 @@
-// Silat Street — deterministic screenshot poses (?shot=1..4), v2 effects edition.
+// Silat Street — deterministic screenshot poses (?shot=1..4), v3 muscular edition.
 // Sets the game state directly; the loop then renders it frozen.
 import { CFG } from './config.js';
 import { spawnSparks, updateSparks } from './combat.js';
@@ -20,20 +20,18 @@ export function setupShot(game, n) {
   game.banner = null;
 
   if (n === 1) {
-    // Shadows: both fighters mid-jump at different heights — the high jump's
-    // shadow is small and faint, the low jump's is big and dark. Dust below.
+    // Muscles: both fighters in guard stance, grounded and facing each other
+    // — bare muscular chests, defined arms and legs, shorts, gloves, shadows.
     game.phase = 'fight';
     game.round = 1;
     game.timerFrames = 47 * 60;
-    p1.x = 500; p1.y = CFG.GROUND - 150; p1.dir = 1;
-    p1.state = 'jump'; p1.stateT = 0; p1.attack = null; p1.landT = 0; p1.grounded = false;
+    p1.x = 500; p1.y = CFG.GROUND; p1.dir = 1;
+    p1.state = 'idle'; p1.stateT = 0; p1.attack = null; p1.landT = 0; p1.grounded = true;
     p1.hp = 90; p1.dispHp = 90; p1.meter = 55;
-    p2.x = 780; p2.y = CFG.GROUND - 40; p2.dir = -1;
-    p2.state = 'jump'; p2.stateT = 0; p2.attack = null; p2.landT = 0; p2.grounded = false;
+    p2.x = 780; p2.y = CFG.GROUND; p2.dir = -1;
+    p2.state = 'idle'; p2.stateT = 0; p2.attack = null; p2.landT = 0; p2.grounded = true;
     p2.hp = 88; p2.dispHp = 88; p2.meter = 70;
     p1.wins = 0; p2.wins = 0;
-    spawnDust(game, p2.x, CFG.GROUND, 5);
-    for (let i = 0; i < 3; i++) updateFx(game);
   } else if (n === 2) {
     // Hit: punch connects — impact flash on the struck fighter, spark burst,
     // impact ring, floating damage number, small screen shake.

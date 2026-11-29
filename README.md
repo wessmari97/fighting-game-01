@@ -66,6 +66,17 @@ unchanged from v1:
   a slow zoom-in on the downed fighter under the "K.O.!" banner.
 - Screen shake is small on normal hits, big on specials and KO.
 
+## v3 muscular fighters (new)
+
+Both fighters are redrawn with realistic athletic muscle definition, after a
+reference photo of two muscular boxers: bare chests with defined pecs and
+abs, big biceps and forearms that flex as a punch extends, thick quads and
+calves, boxing shorts and gloves, headbands and hair. Bara (red gloves, teal
+shorts) and Bayu (blue gloves, royal-blue shorts) keep their silat identity
+— headbands, sashes, stances — and every v2 effect still works with the new
+art: dynamic shadows, impact flash, sparks, rings, damage numbers, dust,
+motion trails, screen shake, KO slow-mo and zoom. Gameplay is unchanged.
+
 ## Files
 
 - `game/index.html`, `game/style.css` — page and canvas chrome.
@@ -75,7 +86,8 @@ unchanged from v1:
 - `game/src/stage.js` — the night-market alley (seeded, deterministic).
 - `game/src/combat.js` — hit resolution, meter, hit-stop, sparks, KO.
 - `game/src/fx.js` — v2 visual effects: damage numbers, dust, impact rings.
-- `game/src/render.js` — procedural fighter drawing, dynamic shadows, rim-light, effects.
+- `game/src/render.js` — procedural muscular fighter drawing (pecs, abs,
+  biceps, shorts, gloves), dynamic shadows, rim-light, effects.
 - `game/src/hud.js` — health bars, timer, round pips, meters, banners.
 - `game/src/audio.js` — synthesized WebAudio sounds, no audio files.
 - `game/src/shots.js` — deterministic screenshot poses (`?shot=1..4`).
@@ -87,10 +99,10 @@ unchanged from v1:
 
 Rendered from the game's own code with Playwright (1280×720 JPEG):
 
-1. `1-shadow.jpg` — both fighters mid-jump at different heights: the high
-   jump's shadow is small and faint, the low jump's big and dark, dust below.
-2. `2-hit.jpg` — punch connects: impact flash, spark burst, impact ring,
-   floating damage number, small screen shake.
+1. `1-muscle.jpg` — both fighters in guard stance: bare muscular chests,
+   defined arms and legs, shorts, gloves, headbands, shadows on the ground.
+2. `2-punch.jpg` — punch connects: flexed bicep, impact flash, spark burst,
+   impact ring, floating damage number, small screen shake.
 3. `3-special.jpg` — Bara's tiger rush: motion-trail ghosts, big spark burst,
    impact ring, big damage number, heavy screen shake.
 4. `4-ko.jpg` — the KO moment: "K.O.!" banner, slow-mo zoom on the downed
@@ -104,10 +116,12 @@ locally, serve `game/` with any static server (for example
 
 Deterministic screenshots (`?shot=1..4`) and the Playwright gameplay tests
 live in the workspace as `fighting-shots.mjs` and `fighting-tests.mjs`; both
-serve `game/` on a local port and drive the real keyboard. All 24 gameplay
-tests pass with zero JavaScript errors (19 from v1 plus 5 new v2 effect
-checks: shadow scale, landing dust, damage numbers, motion trail, KO zoom),
-and `main.ts` run twice produces a byte-identical `dossier.json`.
+serve `game/` on a local port and drive the real keyboard. All 30 gameplay
+tests pass with zero JavaScript errors (19 from v1 plus 5 v2 effect checks:
+shadow scale, landing dust, damage numbers, motion trail, KO zoom — plus 6
+v3 muscle checks that sample the canvas for chest skin, glove and shorts
+colours and abs shading), and `main.ts` run twice produces a byte-identical
+`dossier.json`.
 
 ## License
 

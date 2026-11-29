@@ -44,6 +44,44 @@ function hexA(hex, alpha) {
   return `rgba(${r},${g},${b},${alpha})`;
 }
 
+// A muscle limb: a tapered segment with a bulge at the muscle belly and a
+// highlight along its top edge. bulge 0..1 scales the belly (biceps flex
+// when the arm extends on a punch).
+function muscleLimb(ctx, x1, y1, x2, y2, w, bulge, color, dark, light) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len, ny = dx / len; // unit normal
+  const mx = x1 + dx * 0.42, my = y1 + dy * 0.42; // muscle belly
+  const bw = w * (0.5 + bulge * 0.55); // belly half-width
+  // Belly ellipse first, then the tapered shaft over it.
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.ellipse(mx, my, Math.max(w * 0.62, bw), w * 0.52, Math.atan2(dy, dx), 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = w;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  // Shade on the lower edge, highlight on the upper edge.
+  ctx.strokeStyle = dark;
+  ctx.globalAlpha = 0.55;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x1 + nx * w * 0.32, y1 + ny * w * 0.32);
+  ctx.lineTo(x2 + nx * w * 0.32, y2 + ny * w * 0.32);
+  ctx.stroke();
+  ctx.strokeStyle = light;
+  ctx.globalAlpha = 0.5;
+  ctx.beginPath();
+  ctx.moveTo(x1 - nx * w * 0.34, y1 - ny * w * 0.34);
+  ctx.lineTo(x2 - nx * w * 0.34, y2 - ny * w * 0.34);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
 // Dynamic shadow: shrinks and fades as the fighter jumps higher, grows and
 // darkens on landing (landT pulse). Returns the metrics the tests read.
 export function shadowMetrics(f) {
@@ -120,25 +158,88 @@ export function drawFighter(ctx, f, frame) {
   }
   const frontKnee = { x: (hx + frontFoot.x) / 2 + d * 6, y: (hipY + frontFoot.y) / 2 + 8 };
   const backKnee = { x: (hx + backFoot.x) / 2 - d * 6, y: (hipY + backFoot.y) / 2 + 8 };
-  seg(ctx, hx, hipY, frontKnee.x, frontKnee.y, 15, f.pants);
-  seg(ctx, frontKnee.x, frontKnee.y, frontFoot.x, frontFoot.y, 13, f.pants);
-  seg(ctx, hx, hipY, backKnee.x, backKnee.y, 15, f.pants);
-  seg(ctx, backKnee.x, backKnee.y, backFoot.x, backFoot.y, 13, f.pants);
+  // Muscular legs: thick quads with a bulge, defined calves, bare feet.
+  const kickFlex = (f.state === 'kick' || (f.state === 'special' && f.id === 'bayu')) ? 0.35 + 0.65 * atkP : 0.25;
+  muscleLimb(ctx, hx, hipY, frontKnee.x, frontKnee.y, 17, kickFlex, f.skin, f.skinDark, f.skinLight);
+  muscleLimb(ctx, frontKnee.x, frontKnee.y, frontFoot.x, frontFoot.y, 13, 0.45, f.skin, f.skinDark, f.skinLight);
+  muscleLimb(ctx, hx, hipY, backKnee.x, backKnee.y, 17, 0.2, f.skin, f.skinDark, f.skinLight);
+  muscleLimb(ctx, backKnee.x, backKnee.y, backFoot.x, backFoot.y, 13, 0.4, f.skin, f.skinDark, f.skinLight);
   circ(ctx, frontFoot.x, frontFoot.y - 2, 8, f.dark);
   circ(ctx, backFoot.x, backFoot.y - 2, 8, f.dark);
+  // Boxing shorts over the hips and upper thighs, waistband in sash colour.
+  ctx.fillStyle = f.shorts;
+  ctx.beginPath();
+  ctx.moveTo(hx - 24, hipY - 10);
+  ctx.lineTo(hx + 24, hipY - 10);
+  ctx.lineTo(hx + 30, hipY + 30);
+  ctx.lineTo(hx + 12, hipY + 34);
+  ctx.lineTo(hx, hipY + 22);
+  ctx.lineTo(hx - 12, hipY + 34);
+  ctx.lineTo(hx - 30, hipY + 30);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = f.sash;
+  ctx.fillRect(hx - 25, hipY - 12, 50, 7);
 
-  // --- Torso (gi top + sash) ---
-  const torsoTop = { x: shX, y: shY };
-  const torsoBot = { x: hx, y: hipY + 6 };
-  seg(ctx, torsoBot.x, torsoBot.y, torsoTop.x, torsoTop.y, 34, f.gi);
-  // Gi lapel V.
-  seg(ctx, shX - d * 8, shY + 4, shX + d * 10, shY + 26, 5, f.color);
-  // Sash.
-  seg(ctx, hx - 20, hipY + 2, hx + 20, hipY + 2, 10, f.sash);
-  seg(ctx, hx + d * 14, hipY + 4, hx + d * 22, hipY + 26, 6, f.sash);
+  // --- Torso (bare muscular chest, like the reference boxers) ---
+  // Torso twists toward the opponent as a punch extends.
+  const twist = (f.state === 'punch' || f.state === 'special') && atk ? d * 8 * atkP : 0;
+  const chestX = shX + twist;
+  // Chest: rounded trapezoid, wide at the shoulders, narrow at the waist.
+  ctx.fillStyle = f.skin;
+  ctx.beginPath();
+  ctx.moveTo(chestX - 23, shY - 4);
+  ctx.quadraticCurveTo(chestX - 26, shY + 22, chestX - 16, hipY + 2);
+  ctx.lineTo(chestX + 16, hipY + 2);
+  ctx.quadraticCurveTo(chestX + 26, shY + 22, chestX + 23, shY - 4);
+  ctx.quadraticCurveTo(chestX, shY - 14, chestX - 23, shY - 4);
+  ctx.closePath();
+  ctx.fill();
+  // Pecs: two rounded plates with a centre groove and shaded undersides.
+  for (const side of [-1, 1]) {
+    const px = chestX + side * 11, py = shY + 14;
+    ctx.fillStyle = f.skin;
+    ctx.beginPath();
+    ctx.ellipse(px, py, 11, 9, side * 0.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = f.skinDark;
+    ctx.globalAlpha = 0.6;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(px, py + 2, 11, 9, side * 0.25, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  // Abs: centre line plus three horizontal separations.
+  ctx.strokeStyle = f.skinDark;
+  ctx.globalAlpha = 0.65;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(chestX, shY + 30);
+  ctx.lineTo(chestX, hipY - 2);
+  ctx.stroke();
+  for (let i = 0; i < 3; i++) {
+    const ay = shY + 38 + i * 9;
+    ctx.beginPath();
+    ctx.moveTo(chestX - 13, ay);
+    ctx.lineTo(chestX + 13, ay);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  // Highlight down the chest's front edge.
+  ctx.strokeStyle = f.skinLight;
+  ctx.globalAlpha = 0.5;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(chestX + d * 12, shY + 2);
+  ctx.lineTo(chestX + d * 8, hipY - 4);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  // Sash knot at the waist.
+  seg(ctx, hx + d * 14, hipY - 6, hx + d * 22, hipY + 18, 6, f.sash);
 
   // --- Arms ---
-  const sh = { x: shX, y: shY + 6 };
+  const sh = { x: chestX, y: shY + 6 };
   let frontHand, backHand, frontElbow, backElbow;
   if (f.state === 'punch' && atk) {
     frontHand = { x: sh.x + d * (26 + 62 * atkP), y: sh.y + 6 };
@@ -181,12 +282,26 @@ export function drawFighter(ctx, f, frame) {
     backHand = { x: sh.x + d * 8, y: sh.y + 20 - guardBob };
     backElbow = { x: sh.x - d * 8, y: sh.y + 26 };
   }
-  seg(ctx, sh.x, sh.y, frontElbow.x, frontElbow.y, 11, f.gi);
-  seg(ctx, frontElbow.x, frontElbow.y, frontHand.x, frontHand.y, 10, f.skin);
-  seg(ctx, sh.x, sh.y, backElbow.x, backElbow.y, 11, f.gi);
-  seg(ctx, backElbow.x, backElbow.y, backHand.x, backHand.y, 10, f.skin);
-  circ(ctx, frontHand.x, frontHand.y, 8, f.skin);
-  circ(ctx, backHand.x, backHand.y, 8, f.skin);
+  // Muscular arms: biceps flex as the punch extends, forearms thick, gloves on.
+  const flex = (f.state === 'punch' || f.state === 'special') && atk ? 0.4 + 0.6 * atkP : 0.35;
+  muscleLimb(ctx, sh.x, sh.y, frontElbow.x, frontElbow.y, 14, flex, f.skin, f.skinDark, f.skinLight);
+  muscleLimb(ctx, frontElbow.x, frontElbow.y, frontHand.x, frontHand.y, 12, 0.5, f.skin, f.skinDark, f.skinLight);
+  muscleLimb(ctx, sh.x, sh.y, backElbow.x, backElbow.y, 14, 0.3, f.skin, f.skinDark, f.skinLight);
+  muscleLimb(ctx, backElbow.x, backElbow.y, backHand.x, backHand.y, 12, 0.45, f.skin, f.skinDark, f.skinLight);
+  // Gloves with a white cuff at the wrist.
+  for (const [hand, elbow] of [[frontHand, frontElbow], [backHand, backElbow]]) {
+    circ(ctx, hand.x, hand.y, 12, f.glove);
+    ctx.strokeStyle = f.skinLight;
+    ctx.globalAlpha = 0.45;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(hand.x, hand.y, 8, -0.6, 1.2);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    const ux = (elbow.x - hand.x) / (Math.hypot(elbow.x - hand.x, elbow.y - hand.y) || 1);
+    const uy = (elbow.y - hand.y) / (Math.hypot(elbow.x - hand.x, elbow.y - hand.y) || 1);
+    circ(ctx, hand.x + ux * 10, hand.y + uy * 10, 6.5, '#f5f2ea');
+  }
 
   // Bayu special: crescent arcs around the spinning kick.
   if (f.state === 'special' && f.id === 'bayu' && atk) {
@@ -201,8 +316,14 @@ export function drawFighter(ctx, f, frame) {
     ctx.globalAlpha = 1;
   }
 
-  // --- Head + headband ---
+  // --- Head + hair + headband ---
   circ(ctx, shX + lean * 0.4, headY, 20, f.skin);
+  // Hair cap on top of the head.
+  ctx.fillStyle = f.dark;
+  ctx.beginPath();
+  ctx.arc(shX + lean * 0.4, headY - 2, 20, Math.PI * 1.05, Math.PI * 1.95);
+  ctx.closePath();
+  ctx.fill();
   // Headband with fluttering tails.
   ctx.fillStyle = f.color;
   ctx.fillRect(shX + lean * 0.4 - 20, headY - 8, 40, 7);
@@ -261,15 +382,60 @@ function drawDown(ctx, f, frame) {
   const d = f.dir;
   const x = f.x;
   const y = CFG.GROUND;
-  // Lying body: torso horizontal, head to one side, limbs sprawled.
-  seg(ctx, x - d * 70, y - 16, x + d * 40, y - 16, 32, f.gi);
+  // Lying muscular body: bare chest horizontal, pecs and abs visible,
+  // shorts, gloves, limbs sprawled.
+  // Torso: chest plate with pecs.
+  ctx.fillStyle = f.skin;
+  ctx.beginPath();
+  ctx.ellipse(x - d * 15, y - 18, 52, 17, 0, 0, Math.PI * 2);
+  ctx.fill();
+  for (const s of [-1, 1]) {
+    ctx.fillStyle = f.skin;
+    ctx.beginPath();
+    ctx.ellipse(x - d * (15 + s * 16), y - 20, 13, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = f.skinDark;
+    ctx.globalAlpha = 0.6;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(x - d * (15 + s * 16), y - 18, 13, 8, 0, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  // Abs lines along the belly.
+  ctx.strokeStyle = f.skinDark;
+  ctx.globalAlpha = 0.6;
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 3; i++) {
+    const ax = x + d * (18 + i * 9);
+    ctx.beginPath();
+    ctx.moveTo(ax, y - 28);
+    ctx.lineTo(ax, y - 8);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  // Shorts at the hips.
+  ctx.fillStyle = f.shorts;
+  ctx.fillRect(x + d * 34, y - 30, 34, 24);
+  ctx.fillStyle = f.sash;
+  ctx.fillRect(x + d * 34, y - 30, 6, 24);
+  // Head with headband, lying to one side.
   circ(ctx, x - d * 88, y - 20, 19, f.skin);
+  ctx.fillStyle = f.dark;
+  ctx.beginPath();
+  ctx.arc(x - d * 88, y - 22, 19, Math.PI * 1.05, Math.PI * 1.95);
+  ctx.closePath();
+  ctx.fill();
   ctx.fillStyle = f.color;
   ctx.fillRect(x - d * 106, y - 28, 36, 6);
-  seg(ctx, x - d * 60, y - 16, x - d * 30, y - 44, 10, f.skin);
-  seg(ctx, x - d * 40, y - 16, x - d * 6, y - 40, 10, f.skin);
-  seg(ctx, x + d * 30, y - 16, x + d * 66, y - 4, 13, f.pants);
-  seg(ctx, x + d * 30, y - 16, x + d * 58, y - 34, 13, f.pants);
+  // Arms: one bent up, one out — gloves on.
+  muscleLimb(ctx, x - d * 60, y - 16, x - d * 30, y - 44, 12, 0.3, f.skin, f.skinDark, f.skinLight);
+  circ(ctx, x - d * 30, y - 44, 11, f.glove);
+  muscleLimb(ctx, x - d * 40, y - 16, x - d * 6, y - 40, 12, 0.3, f.skin, f.skinDark, f.skinLight);
+  circ(ctx, x - d * 6, y - 40, 11, f.glove);
+  // Legs: thick quads, one bent, one straight.
+  muscleLimb(ctx, x + d * 60, y - 16, x + d * 66, y - 4, 14, 0.3, f.skin, f.skinDark, f.skinLight);
+  muscleLimb(ctx, x + d * 60, y - 16, x + d * 58, y - 34, 14, 0.3, f.skin, f.skinDark, f.skinLight);
   // Dizzy stars circling the head.
   for (let i = 0; i < 3; i++) {
     const a = frame * 0.06 + (i * Math.PI * 2) / 3;
