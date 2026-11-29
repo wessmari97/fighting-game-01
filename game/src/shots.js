@@ -20,8 +20,9 @@ export function setupShot(game, n) {
   game.banner = null;
 
   if (n === 1) {
-    // Muscles: both fighters in guard stance, grounded and facing each other
-    // — bare muscular chests, defined arms and legs, shorts, gloves, shadows.
+    // Anime stance: both fighters in guard stance, grounded and facing each
+    // other — anime faces with big eyes and spiky hair, bare chests, shorts,
+    // gloves, shadows, ring ropes and crowd behind them.
     game.phase = 'fight';
     game.round = 1;
     game.timerFrames = 47 * 60;

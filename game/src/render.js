@@ -237,6 +237,19 @@ export function drawFighter(ctx, f, frame) {
   ctx.globalAlpha = 1;
   // Sash knot at the waist.
   seg(ctx, hx + d * 14, hipY - 6, hx + d * 22, hipY + 18, 6, f.sash);
+  // Anime cel outline: a bold dark edge around the chest.
+  ctx.strokeStyle = f.dark;
+  ctx.globalAlpha = 0.85;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(chestX - 23, shY - 4);
+  ctx.quadraticCurveTo(chestX - 26, shY + 22, chestX - 16, hipY + 2);
+  ctx.lineTo(chestX + 16, hipY + 2);
+  ctx.quadraticCurveTo(chestX + 26, shY + 22, chestX + 23, shY - 4);
+  ctx.quadraticCurveTo(chestX, shY - 14, chestX - 23, shY - 4);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.globalAlpha = 1;
 
   // --- Arms ---
   const sh = { x: chestX, y: shY + 6 };
@@ -303,6 +316,19 @@ export function drawFighter(ctx, f, frame) {
     circ(ctx, hand.x + ux * 10, hand.y + uy * 10, 6.5, '#f5f2ea');
   }
 
+  // Anime speed lines behind the extending fist on punches and specials.
+  if ((f.state === 'punch' || f.state === 'special') && atk && atkP > 0.3) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 4; i++) {
+      const ly = sh.y - 14 + i * 12;
+      ctx.beginPath();
+      ctx.moveTo(sh.x - d * (10 + i * 6), ly);
+      ctx.lineTo(sh.x + d * (34 + 58 * atkP), ly - 4);
+      ctx.stroke();
+    }
+  }
+
   // Bayu special: crescent arcs around the spinning kick.
   if (f.state === 'special' && f.id === 'bayu' && atk) {
     ctx.strokeStyle = f.specialColor;
@@ -316,25 +342,53 @@ export function drawFighter(ctx, f, frame) {
     ctx.globalAlpha = 1;
   }
 
-  // --- Head + hair + headband ---
-  circ(ctx, shX + lean * 0.4, headY, 20, f.skin);
-  // Hair cap on top of the head.
+  // --- Head: anime style (wibu) — big eyes, spiky hair, headband ---
+  const hx2 = shX + lean * 0.4;
+  // Face.
+  circ(ctx, hx2, headY, 20, f.skin);
+  // Spiky anime hair: a cap over the crown plus triangles fanning upward,
+  // in the fighter's dark colour; the headband covers the spike bases.
   ctx.fillStyle = f.dark;
   ctx.beginPath();
-  ctx.arc(shX + lean * 0.4, headY - 2, 20, Math.PI * 1.05, Math.PI * 1.95);
+  ctx.arc(hx2, headY - 2, 20, Math.PI * 1.05, Math.PI * 1.95);
   ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  for (const [x1, y1, x2, y2, x3, y3] of [[-18, -8, -26, -30, -8, -16], [-8, -16, -10, -36, 4, -18], [2, -18, 8, -38, 16, -16], [12, -15, 24, -30, 20, -6], [18, -8, 30, -18, 20, 2]]) {
+    ctx.moveTo(hx2 + x1, headY + y1);
+    ctx.lineTo(hx2 + x2, headY + y2);
+    ctx.lineTo(hx2 + x3, headY + y3);
+    ctx.closePath();
+  }
   ctx.fill();
   // Headband with fluttering tails.
   ctx.fillStyle = f.color;
-  ctx.fillRect(shX + lean * 0.4 - 20, headY - 8, 40, 7);
+  ctx.fillRect(hx2 - 20, headY - 8, 40, 7);
   const flutter = Math.sin(frame * 0.2 + (f.id === 'bayu' ? 1 : 0)) * 5;
-  seg(ctx, shX + lean * 0.4 - d * 18, headY - 4, shX + lean * 0.4 - d * 38, headY + 6 + flutter, 5, f.color);
-  seg(ctx, shX + lean * 0.4 - d * 18, headY - 2, shX + lean * 0.4 - d * 34, headY + 14 + flutter, 4, f.dark);
-  // Eyes: determined look toward the opponent.
+  seg(ctx, hx2 - d * 18, headY - 4, hx2 - d * 38, headY + 6 + flutter, 5, f.color);
+  seg(ctx, hx2 - d * 18, headY - 2, hx2 - d * 34, headY + 14 + flutter, 4, f.dark);
+  // Big anime eye: white sclera, coloured iris, pupil, highlight — a
+  // determined look toward the opponent.
+  const ex = hx2 + d * 8, ey = headY - 2;
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.ellipse(ex, ey, 6.5, 8, d * 0.15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = f.color;
+  ctx.beginPath();
+  ctx.arc(ex + d * 1.5, ey, 4.5, 0, Math.PI * 2);
+  ctx.fill();
   ctx.fillStyle = '#1a1a1a';
   ctx.beginPath();
-  ctx.arc(shX + lean * 0.4 + d * 8, headY - 2, 2.6, 0, Math.PI * 2);
+  ctx.arc(ex + d * 2, ey, 2.4, 0, Math.PI * 2);
   ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(ex + d * 0.5, ey - 3, 1.6, 0, Math.PI * 2);
+  ctx.fill();
+  // Angled determined eyebrow and a small mouth.
+  seg(ctx, ex - 7, ey - 12, ex + 7, ey - 8, 3, f.dark);
+  seg(ctx, hx2 + d * 4, headY + 10, hx2 + d * 10, headY + 10, 2, f.skinDark);
 
   // Rim-light arc on the side facing the opponent.
   ctx.strokeStyle = f.specialColor;
@@ -425,6 +479,13 @@ function drawDown(ctx, f, frame) {
   ctx.beginPath();
   ctx.arc(x - d * 88, y - 22, 19, Math.PI * 1.05, Math.PI * 1.95);
   ctx.closePath();
+  ctx.fill();
+  // Anime spikes on the downed head.
+  ctx.beginPath();
+  const dx0 = x - d * 88, dy0 = y - 20;
+  ctx.moveTo(dx0 - 16, dy0 - 8); ctx.lineTo(dx0 - 22, dy0 - 28); ctx.lineTo(dx0 - 6, dy0 - 14); ctx.closePath();
+  ctx.moveTo(dx0 - 4, dy0 - 14); ctx.lineTo(dx0 - 2, dy0 - 34); ctx.lineTo(dx0 + 10, dy0 - 14); ctx.closePath();
+  ctx.moveTo(dx0 + 10, dy0 - 12); ctx.lineTo(dx0 + 24, dy0 - 26); ctx.lineTo(dx0 + 18, dy0 - 4); ctx.closePath();
   ctx.fill();
   ctx.fillStyle = f.color;
   ctx.fillRect(x - d * 106, y - 28, 36, 6);

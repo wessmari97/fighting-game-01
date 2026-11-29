@@ -24,30 +24,34 @@ export function drawHUD(ctx, game) {
   const [p1, p2] = game.fighters;
   const bw = 480, bh = 22, by = 34;
 
+  // Fighter portraits (anime mini-faces) at the outer ends of the bars.
+  drawPortrait(ctx, p1, 44, 22, 52, false);
+  drawPortrait(ctx, p2, CFG.W - 96, 22, 52, true);
+
   // Names.
   ctx.textAlign = 'left';
   ctx.font = 'bold 26px "Arial Black", Arial, sans-serif';
   ctx.fillStyle = '#ffffff';
   ctx.shadowColor = 'rgba(0,0,0,0.8)';
   ctx.shadowBlur = 4;
-  ctx.fillText(p1.name, 44, 28);
+  ctx.fillText(p1.name, 108, 28);
   ctx.textAlign = 'right';
-  ctx.fillText(p2.name, CFG.W - 44, 28);
+  ctx.fillText(p2.name, CFG.W - 108, 28);
   ctx.shadowBlur = 0;
 
   // Health bars (P2 drains right-to-left).
-  bar(ctx, 44, by, bw, bh, p1.hp / 100, '#7ac74f', p1.dispHp / 100, false);
-  bar(ctx, CFG.W - 44 - bw, by, bw, bh, p2.hp / 100, '#7ac74f', p2.dispHp / 100, true);
+  bar(ctx, 108, by, bw, bh, p1.hp / 100, '#7ac74f', p1.dispHp / 100, false);
+  bar(ctx, CFG.W - 108 - bw, by, bw, bh, p2.hp / 100, '#7ac74f', p2.dispHp / 100, true);
 
   // Round pips (best of 3).
   for (let i = 0; i < CFG.ROUNDS_TO_WIN; i++) {
     ctx.fillStyle = i < p1.wins ? '#ffd23e' : 'rgba(255,255,255,0.25)';
     ctx.beginPath();
-    ctx.arc(60 + i * 26, 72, 8, 0, Math.PI * 2);
+    ctx.arc(124 + i * 26, 72, 8, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = i < p2.wins ? '#ffd23e' : 'rgba(255,255,255,0.25)';
     ctx.beginPath();
-    ctx.arc(CFG.W - 60 - i * 26, 72, 8, 0, Math.PI * 2);
+    ctx.arc(CFG.W - 124 - i * 26, 72, 8, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -66,21 +70,28 @@ export function drawHUD(ctx, game) {
   ctx.fillText(String(t), CFG.W / 2, 63);
 
   // Special meters under each health bar.
-  meter(ctx, 44, 66, bw, 10, p1.meter / CFG.METER_MAX, p1.specialColor, false);
-  meter(ctx, CFG.W - 44 - bw, 66, bw, 10, p2.meter / CFG.METER_MAX, p2.specialColor, true);
+  meter(ctx, 108, 66, bw, 10, p1.meter / CFG.METER_MAX, p1.specialColor, false);
+  meter(ctx, CFG.W - 108 - bw, 66, bw, 10, p2.meter / CFG.METER_MAX, p2.specialColor, true);
   ctx.font = 'bold 13px Arial, sans-serif';
   ctx.fillStyle = p1.meter >= CFG.METER_MAX ? '#ffd23e' : 'rgba(255,255,255,0.75)';
   ctx.textAlign = 'left';
-  ctx.fillText(p1.meter >= CFG.METER_MAX ? `${p1.specialName.toUpperCase()} — SIAP! (J)` : 'SPECIAL', 44, 92);
+  ctx.fillText(p1.meter >= CFG.METER_MAX ? `${p1.specialName.toUpperCase()} — SIAP! (J)` : 'SPECIAL', 108, 92);
   ctx.fillStyle = p2.meter >= CFG.METER_MAX ? '#ffd23e' : 'rgba(255,255,255,0.75)';
   ctx.textAlign = 'right';
-  ctx.fillText(p2.meter >= CFG.METER_MAX ? `${p2.specialName.toUpperCase()} — SIAP! (,)` : 'SPECIAL', CFG.W - 44, 92);
+  ctx.fillText(p2.meter >= CFG.METER_MAX ? `${p2.specialName.toUpperCase()} — SIAP! (,)` : 'SPECIAL', CFG.W - 108, 92);
 
   // Round label.
   ctx.fillStyle = 'rgba(255,255,255,0.85)';
   ctx.font = 'bold 15px Arial, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText(`RONDE ${game.round}`, CFG.W / 2, 104);
+
+  // Mobile-style control hints (visual only, like the reference): a D-pad
+  // bottom-left and action buttons bottom-right.
+  if (game.phase !== 'title') {
+    drawDPad(ctx);
+    drawActionButtons(ctx);
+  }
 
   // Banners.
   if (game.banner) {
@@ -117,8 +128,93 @@ export function drawHUD(ctx, game) {
   }
 }
 
-function meter(ctx, x, y, w, h, frac, color, flip) {
+// An anime mini-face portrait: spiky hair, big eye, headband.
+function drawPortrait(ctx, f, x, y, s, flip) {
   ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.fillRect(x - 2, y - 2, s + 4, s + 4);
+  ctx.fillStyle = f.dark;
+  ctx.fillRect(x, y, s, s);
+  const cx = x + s / 2, cy = y + s * 0.56, r = s * 0.30;
+  ctx.fillStyle = f.skin;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = f.dark;
+  ctx.beginPath();
+  ctx.arc(cx, cy - r * 0.1, r, Math.PI * 1.05, Math.PI * 1.95);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  for (const [x1, y1, x2, y2, x3, y3] of [[-r * 0.8, -r * 0.3, -r * 1.1, -r * 1.3, -r * 0.3, -r * 0.7], [-r * 0.3, -r * 0.7, -r * 0.4, -r * 1.5, r * 0.3, -r * 0.75], [r * 0.3, -r * 0.7, r * 1.05, -r * 1.25, r * 0.8, -r * 0.3]]) {
+    ctx.moveTo(cx + x1, cy + y1);
+    ctx.lineTo(cx + x2, cy + y2);
+    ctx.lineTo(cx + x3, cy + y3);
+    ctx.closePath();
+  }
+  ctx.fill();
+  ctx.fillStyle = f.color;
+  ctx.fillRect(cx - r, cy - r * 0.35, r * 2, r * 0.28);
+  const d = flip ? -1 : 1;
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.ellipse(cx + d * r * 0.25, cy, r * 0.28, r * 0.36, d * 0.1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = f.color;
+  ctx.beginPath();
+  ctx.arc(cx + d * r * 0.3, cy, r * 0.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#1a1a1a';
+  ctx.beginPath();
+  ctx.arc(cx + d * r * 0.32, cy, r * 0.11, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+// D-pad hint, bottom-left (visual only).
+function drawDPad(ctx) {
+  ctx.save();
+  ctx.globalAlpha = 0.55;
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+  ctx.lineWidth = 2;
+  ctx.fillRect(36, 634, 84, 28);
+  ctx.strokeRect(36, 634, 84, 28);
+  ctx.fillRect(64, 606, 28, 84);
+  ctx.strokeRect(64, 606, 28, 84);
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.beginPath();
+  ctx.arc(78, 648, 9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+// Action-button hints, bottom-right (visual only): P punch, K kick,
+// B block, S special.
+function drawActionButtons(ctx) {
+  const btns = [
+    { x: 1150, y: 640, label: 'P', color: '#e8442e' },
+    { x: 1200, y: 612, label: 'K', color: '#2456c8' },
+    { x: 1200, y: 668, label: 'B', color: '#12806f' },
+    { x: 1250, y: 640, label: 'S', color: '#ffd23e' },
+  ];
+  ctx.save();
+  ctx.globalAlpha = 0.65;
+  ctx.font = 'bold 15px Arial, sans-serif';
+  ctx.textAlign = 'center';
+  for (const b of btns) {
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, 20, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = b.color;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(b.label, b.x, b.y + 5);
+  }
+  ctx.restore();
+}
+
+function meter(ctx, x, y, w, h, frac, color, flip) {  ctx.fillStyle = 'rgba(0,0,0,0.55)';
   ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
   ctx.fillStyle = '#3a2a22';
   ctx.fillRect(x, y, w, h);

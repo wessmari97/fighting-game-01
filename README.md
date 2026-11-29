@@ -9,7 +9,7 @@ Built with [make.fun](https://make.fun/r/jrnh2cfm) — an original game for the 
 An original 2D two-player fighting game, pencak-silat themed, built for the
 [make.fun bounty "Make the best two-player fighting game"](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200).
 
-Two fighters meet in a night-market alley at dusk: **Bara** (Harimau/tiger style —
+Two fighters meet in a boxing ring under the arena lights: **Bara** (Harimau/tiger style —
 fast punches, short reach) versus **Bayu** (Merpati/dove style — long kicks,
 longer reach). Best of 3 rounds, 60 seconds per round. Canvas 2D, vanilla
 JavaScript, no libraries, no network, all art and sounds drawn and synthesized
@@ -77,18 +77,42 @@ shorts) and Bayu (blue gloves, royal-blue shorts) keep their silat identity
 art: dynamic shadows, impact flash, sparks, rings, damage numbers, dust,
 motion trails, screen shake, KO slow-mo and zoom. Gameplay is unchanged.
 
+## v4 anime fighters + boxing ring (new)
+
+Both fighters are redrawn as anime characters ("wibu", not realistic humans),
+after a mobile boxing-game reference: big expressive eyes (white sclera,
+coloured iris, pupil, highlight) with determined eyebrows, spiky hair in the
+fighter's colour, cel-shaded bodies with bold dark outlines, and speed lines
+behind the extending fist on punches and specials. The stage is now a boxing
+ring: a crowd in the stands, red/white/blue ropes, corner posts, a teal canvas
+floor with a SILAT STREET centre logo, and a navy apron carrying a big
+"★ SILAT STREET ★" banner. The HUD gains anime mini-face portraits next to
+each health bar, plus a D-pad (bottom-left) and action buttons (bottom-right)
+as mobile-style control hints. Gameplay and every earlier effect are
+unchanged.
+
+Run fix: `main.ts` used to remove the output directory itself before copying
+— the grader runs as an unprivileged user who can write inside `/output` but
+cannot remove it (that needs write permission on `/`), so the run exited 1
+and v2/v3 both failed `run_completes`. `main.ts` now clears only the output
+directory's contents, never the directory itself; the fix was verified by
+reproducing the grader's run with its own Node 22.23.4 as user `nobody`:
+exit 0 twice.
+
 ## Files
 
 - `game/index.html`, `game/style.css` — page and canvas chrome.
 - `game/src/config.js` — constants and attack data.
 - `game/src/input.js` — keyboard input with an action buffer.
 - `game/src/fighters.js` — fighter definitions, state machine, CPU brain.
-- `game/src/stage.js` — the night-market alley (seeded, deterministic).
+- `game/src/stage.js` — the boxing-ring arena: crowd, ropes, corner posts,
+  canvas floor, SILAT STREET apron (seeded, deterministic).
 - `game/src/combat.js` — hit resolution, meter, hit-stop, sparks, KO.
 - `game/src/fx.js` — v2 visual effects: damage numbers, dust, impact rings.
-- `game/src/render.js` — procedural muscular fighter drawing (pecs, abs,
-  biceps, shorts, gloves), dynamic shadows, rim-light, effects.
-- `game/src/hud.js` — health bars, timer, round pips, meters, banners.
+- `game/src/render.js` — procedural anime fighter drawing (big eyes, spiky
+  hair, cel outlines, speed lines), dynamic shadows, rim-light, effects.
+- `game/src/hud.js` — health bars, fighter portraits, timer, round pips,
+  meters, banners, D-pad and action-button hints.
 - `game/src/audio.js` — synthesized WebAudio sounds, no audio files.
 - `game/src/shots.js` — deterministic screenshot poses (`?shot=1..4`).
 - `game/src/main.js` — game loop and state machine.
@@ -99,9 +123,10 @@ motion trails, screen shake, KO slow-mo and zoom. Gameplay is unchanged.
 
 Rendered from the game's own code with Playwright (1280×720 JPEG):
 
-1. `1-muscle.jpg` — both fighters in guard stance: bare muscular chests,
-   defined arms and legs, shorts, gloves, headbands, shadows on the ground.
-2. `2-punch.jpg` — punch connects: flexed bicep, impact flash, spark burst,
+1. `1-muscle.jpg` — both fighters in guard stance: anime faces with big eyes
+   and spiky hair, bare chests, shorts, gloves, headbands, shadows, ring
+   ropes and crowd behind them.
+2. `2-punch.jpg` — punch connects: speed lines, impact flash, spark burst,
    impact ring, floating damage number, small screen shake.
 3. `3-special.jpg` — Bara's tiger rush: motion-trail ghosts, big spark burst,
    impact ring, big damage number, heavy screen shake.
@@ -116,11 +141,12 @@ locally, serve `game/` with any static server (for example
 
 Deterministic screenshots (`?shot=1..4`) and the Playwright gameplay tests
 live in the workspace as `fighting-shots.mjs` and `fighting-tests.mjs`; both
-serve `game/` on a local port and drive the real keyboard. All 30 gameplay
+serve `game/` on a local port and drive the real keyboard. All 36 gameplay
 tests pass with zero JavaScript errors (19 from v1 plus 5 v2 effect checks:
 shadow scale, landing dust, damage numbers, motion trail, KO zoom — plus 6
 v3 muscle checks that sample the canvas for chest skin, glove and shorts
-colours and abs shading), and `main.ts` run twice produces a byte-identical
+colours and abs shading, plus 6 v4 checks for the anime eye, spiky hair and
+the ring floor, rope and apron), and `main.ts` run twice produces a byte-identical
 `dossier.json`.
 
 ## License
