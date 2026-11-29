@@ -2,6 +2,7 @@
 // Bara (Harimau/tiger style): fast punches, short reach, aggressive.
 // Bayu (Merpati/dove style): long kicks, longer reach, slower recovery.
 import { ATTACKS, CFG } from './config.js';
+import { spawnDust } from './fx.js';
 
 export const FIGHTERS = {
   bara: {
@@ -57,6 +58,7 @@ export function makeFighter(def, x, dir) {
     grounded: true,
     flash: 0,
     hitstun: 0,
+    landT: 0, // frames since landing — drives the shadow squash pulse
     blocking: false,
     crouching: false,
   };
@@ -75,9 +77,10 @@ function startAttack(f, kind) {
 // ({ move, jump, crouch, block, punch, kick, special }), `sfx` may be null.
 export function updateFighter(f, opp, ctl, game) {
   if (f.flash > 0) f.flash -= 1;
+  if (f.landT > 0) f.landT -= 1;
   if (f.state === 'ko' || f.state === 'win') {
     // Down or celebrating: only gravity settles the body.
-    applyPhysics(f);
+    applyPhysics(f, game);
     return;
   }
 
@@ -95,7 +98,7 @@ export function updateFighter(f, opp, ctl, game) {
       f.stateT = 0;
       f.vx = 0;
     }
-    applyPhysics(f);
+    applyPhysics(f, game);
     return;
   }
 
@@ -106,12 +109,21 @@ export function updateFighter(f, opp, ctl, game) {
     if (f.attack === 'special' && f.stateT >= atk.startup && f.stateT < atk.startup + atk.active) {
       f.x += f.dir * 8;
     }
+    // Special start: dust kick + first motion-trail ghost.
+    if (f.attack === 'special' && f.stateT === atk.startup) {
+      spawnDust(game, f.x, CFG.GROUND, 6);
+    }
+    // Motion trail: ghost snapshots every 2nd frame of the special's active window.
+    if (f.attack === 'special' && f.stateT >= atk.startup && f.stateT < atk.startup + atk.active && f.stateT % 2 === 0) {
+      game.trails.push({ ...f, life: 12, maxLife: 12 });
+      if (game.trails.length > 14) game.trails.shift();
+    }
     if (f.stateT >= atk.startup + atk.active + atk.recover) {
       f.state = f.grounded ? 'idle' : 'jump';
       f.stateT = 0;
       f.attack = null;
     }
-    applyPhysics(f);
+    applyPhysics(f, game);
     return;
   }
 
@@ -125,6 +137,7 @@ export function updateFighter(f, opp, ctl, game) {
     f.state = 'jump';
     f.blocking = false;
     f.crouching = false;
+    spawnDust(game, f.x, CFG.GROUND, 4);
     if (game.sfx) game.sfx.jump();
   }
 
@@ -156,10 +169,11 @@ export function updateFighter(f, opp, ctl, game) {
     }
   }
 
-  applyPhysics(f);
+  applyPhysics(f, game);
 }
 
-function applyPhysics(f) {
+function applyPhysics(f, game) {
+  const wasAir = !f.grounded;
   if (!f.grounded || f.vy !== 0) {
     f.vy += CFG.GRAVITY;
     f.y += f.vy;
@@ -167,6 +181,11 @@ function applyPhysics(f) {
       f.y = CFG.GROUND;
       f.vy = 0;
       f.grounded = true;
+      // Landing: shadow squash pulse + dust puff.
+      if (wasAir && game && f.state !== 'ko') {
+        f.landT = 6;
+        spawnDust(game, f.x, CFG.GROUND, 5);
+      }
       if (f.state === 'jump') {
         f.state = 'idle';
         f.stateT = 0;

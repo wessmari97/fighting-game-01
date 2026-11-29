@@ -1,5 +1,6 @@
 // Silat Street — hit resolution: damage, block, meter, hit-stop, sparks, KO.
 import { ATTACKS, CFG, SPARK_COLORS } from './config.js';
+import { spawnDamageNumber, spawnRing } from './fx.js';
 import { attackHitbox, hurtbox } from './fighters.js';
 
 export function spawnSparks(game, x, y, n, big) {
@@ -81,7 +82,12 @@ function resolveAttack(att, def, game) {
   def.crouching = false;
   def.vx = att.dir * atk.kb;
   def.x += def.vx;
-  spawnSparks(game, hitX, hitY, att.attack === 'special' ? 22 : 12, att.attack === 'special');
+  const big = att.attack === 'special';
+  spawnSparks(game, hitX, hitY, big ? 28 : 16, big);
+  spawnRing(game, hitX, hitY, big);
+  spawnDamageNumber(game, hitX, hitY - 34, dmg, big);
+  // Impact flash: full-screen wash, stronger on specials.
+  game.flash = Math.max(game.flash || 0, big ? 0.35 : 0.12);
   game.hitstop = Math.max(game.hitstop, atk.hitstop);
   game.shake = Math.max(game.shake, atk.shake);
   if (game.sfx) {

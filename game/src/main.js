@@ -4,8 +4,9 @@ import { ATTACKS, CFG } from './config.js';
 import { Input, P1_KEYS, P2_KEYS, readControls } from './input.js';
 import { FIGHTERS, cpuControl, makeFighter, updateFighter } from './fighters.js';
 import { resolveCombat, updateSparks } from './combat.js';
+import { updateFx, drawFx } from './fx.js';
 import { drawStage } from './stage.js';
-import { drawFighter, drawSparks } from './render.js';
+import { drawFighter, drawSparks, shadowMetrics } from './render.js';
 import { drawHUD, drawTitle } from './hud.js';
 import { Sfx } from './audio.js';
 import { setupShot } from './shots.js';
@@ -27,6 +28,15 @@ const game = {
   shakeX: 0,
   shakeY: 0,
   sparks: [],
+  // v2 visual effects state.
+  damageNumbers: [],
+  dust: [],
+  trails: [],
+  rings: [],
+  flash: 0, // full-screen impact wash, decays each frame
+  koZoom: 0, // KO zoom-in scale (0..1), set on KO, eases out in roundEnd
+  koZoomX: 640,
+  koZoomY: 420,
   banner: null,
   paused: false,
   shotMode: false,
@@ -72,11 +82,18 @@ function resetRound() {
     f.hasHit = false;
     f.grounded = true;
     f.flash = 0;
+    f.landT = 0;
     f.blocking = false;
     f.crouching = false;
   }
   game.timerFrames = CFG.ROUND_TIME * 60;
   game.sparks = [];
+  game.damageNumbers = [];
+  game.dust = [];
+  game.trails = [];
+  game.rings = [];
+  game.flash = 0;
+  game.koZoom = 0;
   game.hitstop = 0;
   game.slowmo = 0;
   game.shake = 0;
@@ -137,7 +154,12 @@ game.onKO = (att, def) => {
   if (game.phase !== 'fight') return;
   game.slowmo = 45; // KO slow-mo before the round banner.
   game.slowmoWinner = att;
-  game.shake = 14;
+  game.shake = 18;
+  // KO zoom-in on the downed fighter + white impact flash.
+  game.koZoom = 1;
+  game.koZoomX = def.x;
+  game.koZoomY = CFG.GROUND - 80;
+  game.flash = Math.max(game.flash, 0.5);
 };
 
 // ---- update ---------------------------------------------------------------
@@ -145,6 +167,8 @@ game.onKO = (att, def) => {
 function step() {
   game.frame += 1;
   if (game.banner) game.banner.age += 1;
+  // Impact flash decays in every phase.
+  if (game.flash > 0) game.flash = Math.max(0, game.flash - 0.02);
 
   // Ghost health bars ease toward real health.
   for (const f of game.fighters) {
@@ -177,6 +201,9 @@ function step() {
   if (game.phase === 'roundEnd') {
     game.phaseT += 1;
     updateSparks(game);
+    updateFx(game);
+    // KO zoom eases out while the banner is up.
+    game.koZoom = Math.max(0, game.koZoom - 0.015);
     if (game.phaseT >= 110) {
       const [p1, p2] = game.fighters;
       const winner = p1.wins >= CFG.ROUNDS_TO_WIN ? p1
@@ -211,6 +238,7 @@ function step() {
     if (game.frame % 3 === 0) {
       for (const f of game.fighters) updateFighter(f, other(f), idleCtl(), game);
       updateSparks(game);
+      updateFx(game);
     }
     if (game.slowmo === 0) endRound(game.slowmoWinner, 'ko');
     return;
@@ -225,6 +253,7 @@ function step() {
   updateFighter(p2, p1, c2, game);
   resolveCombat(game);
   updateSparks(game);
+  updateFx(game);
 
   // Round timer.
   game.timerFrames -= 1;
@@ -323,10 +352,30 @@ function render() {
   } else if (game.shake > 0) {
     ctx.translate((Math.random() - 0.5) * game.shake, (Math.random() - 0.5) * game.shake);
   }
+  // KO zoom-in: scale the world around the downed fighter.
+  if (game.koZoom > 0) {
+    const z = 1 + 0.22 * game.koZoom;
+    ctx.translate(game.koZoomX, game.koZoomY);
+    ctx.scale(z, z);
+    ctx.translate(-game.koZoomX, -game.koZoomY);
+  }
   drawStage(ctx, game.frame);
+  // Motion-trail ghosts behind the fighters.
+  for (const t of game.trails) {
+    ctx.globalAlpha = 0.22 * Math.max(0, t.life / t.maxLife);
+    drawFighter(ctx, t, game.frame);
+  }
+  ctx.globalAlpha = 1;
   for (const f of game.fighters) drawFighter(ctx, f, game.frame);
   drawSparks(ctx, game.sparks);
+  drawFx(ctx, game);
   ctx.restore();
+
+  // Full-screen impact flash (over the stage, under the HUD).
+  if (game.flash > 0) {
+    ctx.fillStyle = `rgba(255,240,220,${game.flash.toFixed(3)})`;
+    ctx.fillRect(0, 0, CFG.W, CFG.H);
+  }
 
   if (game.phase === 'title') {
     drawTitle(ctx, game);
@@ -388,8 +437,16 @@ window.__game = {
     round: game.round,
     timer: Math.ceil(game.timerFrames / 60),
     paused: game.paused,
-    p1: { hp: game.fighters[0].hp, meter: game.fighters[0].meter, state: game.fighters[0].state, wins: game.fighters[0].wins, x: game.fighters[0].x },
-    p2: { hp: game.fighters[1].hp, meter: game.fighters[1].meter, state: game.fighters[1].state, wins: game.fighters[1].wins, x: game.fighters[1].x },
+    p1: { hp: game.fighters[0].hp, meter: game.fighters[0].meter, state: game.fighters[0].state, wins: game.fighters[0].wins, x: game.fighters[0].x, shadow: shadowMetrics(game.fighters[0]) },
+    p2: { hp: game.fighters[1].hp, meter: game.fighters[1].meter, state: game.fighters[1].state, wins: game.fighters[1].wins, x: game.fighters[1].x, shadow: shadowMetrics(game.fighters[1]) },
+    fx: {
+      dmg: game.damageNumbers.length,
+      dust: game.dust.length,
+      trails: game.trails.length,
+      rings: game.rings.length,
+      flash: +game.flash.toFixed(2),
+      koZoom: +game.koZoom.toFixed(2),
+    },
   }),
 };
 

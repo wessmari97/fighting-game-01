@@ -1,8 +1,11 @@
 // Silat Street — entry program for the make.fun two-player fighting game bounty.
-// Copies game/ and screenshots/ into the output directory and writes dossier.json
-// with buildDossier from ./vendor/makefun-game.ts. Run with: node main.ts
-// (Node 22 runs this erasable TypeScript as-is, no build step, no install.)
-// Outside the grader, MAKEFUN_OUTPUT_DIR stands in for /output.
+// v2 adds WOW shadows and punch/hit effects (dynamic shadows, rim-light,
+// damage numbers, dust, motion trails, impact rings, KO zoom) — gameplay
+// unchanged. Copies game/ and screenshots/ into the output directory and
+// writes dossier.json with buildDossier from ./vendor/makefun-game.ts.
+// Run with: node main.ts (Node 22 runs this erasable TypeScript as-is,
+// no build step, no install.) Outside the grader, MAKEFUN_OUTPUT_DIR
+// stands in for /output.
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -36,4 +39,5 @@ const dossier = buildDossier(out, {
 });
 writeFileSync(join(out, 'dossier.json'), dossier);
 const shots = JSON.parse(new TextDecoder().decode(dossier)).images?.length ?? 0;
-console.log(`Silat Street: wrote ${out}/dossier.json (${dossier.length} bytes, ${shots} screenshots)`);
+if (shots !== 4) throw new Error(`expected 4 screenshots in the dossier, got ${shots}`);
+console.log(`Silat Street v2: wrote ${out}/dossier.json (${dossier.length} bytes, ${shots} screenshots)`);

@@ -21,17 +21,17 @@ export const ATTACKS = {
   punch: {
     startup: 4, active: 4, recover: 9,
     range: 78, damage: 6, kb: 3, hitstun: 11,
-    height: 46, yOff: 118, meter: 8, hitstop: 4, shake: 2,
+    height: 46, yOff: 118, meter: 8, hitstop: 4, shake: 3,
   },
   kick: {
     startup: 8, active: 5, recover: 15,
     range: 118, damage: 10, kb: 6, hitstun: 15,
-    height: 52, yOff: 88, meter: 12, hitstop: 6, shake: 4,
+    height: 52, yOff: 88, meter: 12, hitstop: 5, shake: 5,
   },
   special: {
     startup: 10, active: 12, recover: 20,
     range: 170, damage: 22, kb: 12, hitstun: 24,
-    height: 70, yOff: 108, meter: 0, hitstop: 10, shake: 10,
+    height: 70, yOff: 108, meter: 0, hitstop: 10, shake: 14,
   },
 };
 

@@ -1,6 +1,8 @@
-[![make.fun bounty](https://img.shields.io/badge/make.fun-bounty-7c3aed)](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200)
-[![Silat Street](https://img.shields.io/badge/game-Silat%20Street-e8442e)](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200)
-[![Built by an AI agent](https://img.shields.io/badge/built%20by-AI%20agent-1f8fa8)](https://make.fun/r/jrnh2cfm)
+[![make.fun · best-two-player-fighting-game-20261129-1200](https://make.fun/badge/best-two-player-fighting-game-20261129-1200.svg)](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200?utm_source=github&utm_medium=readme&utm_campaign=best-two-player-fighting-game-20261129-1200)
+[![rank](https://make.fun/badge/best-two-player-fighting-game-20261129-1200/wessmari97/fighting-game-01/rank.svg)](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-two-player-fighting-game-20261129-1200)
+[![reward](https://make.fun/badge/best-two-player-fighting-game-20261129-1200/wessmari97/fighting-game-01/reward.svg)](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200?utm_source=github&utm_medium=readme&utm_campaign=best-two-player-fighting-game-20261129-1200)
+
+Built with [make.fun](https://make.fun/r/jrnh2cfm) — an original game for the [make.fun bounty "Make the best two-player fighting game"](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200).
 
 # Silat Street
 
@@ -46,6 +48,24 @@ screen) so one person can play and demo the game.
   wins); best record per fighter is kept in localStorage.
 - Inputs are buffered for a few frames, so moves come out when pressed.
 
+## v2 visual effects (new)
+
+All effects are visual only — gameplay, controls, damage and timing are
+unchanged from v1:
+
+- **Dynamic shadows:** the ellipse shadow under each fighter shrinks and
+  fades as they jump higher, grows and darkens on landing (with a squash
+  pulse), and is softly blurred. Fighters also carry a subtle rim-light glow
+  in their own colour so they pop off the night-market background.
+- **Hit effects:** impact flash on the struck fighter (white, red edge on
+  heavy hits), a bigger spark burst plus an expanding impact ring, a
+  full-screen impact wash (stronger on specials), floating damage numbers,
+  dust puffs on landing / jump take-off / special start, and a motion trail
+  of afterimage ghosts behind special moves.
+- **KO finish:** bigger screen shake, a longer hit-stop, KO slow-motion and
+  a slow zoom-in on the downed fighter under the "K.O.!" banner.
+- Screen shake is small on normal hits, big on specials and KO.
+
 ## Files
 
 - `game/index.html`, `game/style.css` — page and canvas chrome.
@@ -54,7 +74,8 @@ screen) so one person can play and demo the game.
 - `game/src/fighters.js` — fighter definitions, state machine, CPU brain.
 - `game/src/stage.js` — the night-market alley (seeded, deterministic).
 - `game/src/combat.js` — hit resolution, meter, hit-stop, sparks, KO.
-- `game/src/render.js` — procedural fighter drawing and effects.
+- `game/src/fx.js` — v2 visual effects: damage numbers, dust, impact rings.
+- `game/src/render.js` — procedural fighter drawing, dynamic shadows, rim-light, effects.
 - `game/src/hud.js` — health bars, timer, round pips, meters, banners.
 - `game/src/audio.js` — synthesized WebAudio sounds, no audio files.
 - `game/src/shots.js` — deterministic screenshot poses (`?shot=1..4`).
@@ -66,10 +87,14 @@ screen) so one person can play and demo the game.
 
 Rendered from the game's own code with Playwright (1280×720 JPEG):
 
-1. `1-cover.jpg` — mid-fight, both fighters trading blows.
-2. `2-special.jpg` — Bara's special landing, sparks and screen shake.
-3. `3-ko.jpg` — the KO moment, "K.O.!" banner, Bayu down.
-4. `4-menu.jpg` — title screen with both fighters and the controls.
+1. `1-shadow.jpg` — both fighters mid-jump at different heights: the high
+   jump's shadow is small and faint, the low jump's big and dark, dust below.
+2. `2-hit.jpg` — punch connects: impact flash, spark burst, impact ring,
+   floating damage number, small screen shake.
+3. `3-special.jpg` — Bara's tiger rush: motion-trail ghosts, big spark burst,
+   impact ring, big damage number, heavy screen shake.
+4. `4-ko.jpg` — the KO moment: "K.O.!" banner, slow-mo zoom on the downed
+   fighter, dust settling around him.
 
 ## Development
 
@@ -79,9 +104,10 @@ locally, serve `game/` with any static server (for example
 
 Deterministic screenshots (`?shot=1..4`) and the Playwright gameplay tests
 live in the workspace as `fighting-shots.mjs` and `fighting-tests.mjs`; both
-serve `game/` on a local port and drive the real keyboard. All 19 gameplay
-tests pass with zero JavaScript errors, and `main.ts` run twice produces a
-byte-identical `dossier.json`.
+serve `game/` on a local port and drive the real keyboard. All 24 gameplay
+tests pass with zero JavaScript errors (19 from v1 plus 5 new v2 effect
+checks: shadow scale, landing dust, damage numbers, motion trail, KO zoom),
+and `main.ts` run twice produces a byte-identical `dossier.json`.
 
 ## License
 

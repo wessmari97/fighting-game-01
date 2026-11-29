@@ -1,67 +1,101 @@
-// Silat Street — deterministic screenshot poses (?shot=1..4).
+// Silat Street — deterministic screenshot poses (?shot=1..4), v2 effects edition.
 // Sets the game state directly; the loop then renders it frozen.
 import { CFG } from './config.js';
 import { spawnSparks, updateSparks } from './combat.js';
+import { spawnDamageNumber, spawnDust, spawnRing, updateFx } from './fx.js';
 
 export function setupShot(game, n) {
   const [p1, p2] = game.fighters;
   game.shotMode = true;
   game.paused = false;
   game.sparks = [];
+  game.damageNumbers = [];
+  game.dust = [];
+  game.trails = [];
+  game.rings = [];
+  game.flash = 0;
+  game.koZoom = 0;
   game.hitstop = 0;
   game.shake = 0;
   game.banner = null;
 
   if (n === 1) {
-    // Cover: mid-fight, Bara's punch about to land, health bars lit.
+    // Shadows: both fighters mid-jump at different heights — the high jump's
+    // shadow is small and faint, the low jump's is big and dark. Dust below.
     game.phase = 'fight';
     game.round = 1;
     game.timerFrames = 47 * 60;
-    p1.x = 520; p1.y = CFG.GROUND; p1.dir = 1;
-    p1.state = 'punch'; p1.stateT = 5; p1.attack = 'punch'; p1.hasHit = false;
-    p1.hp = 82; p1.dispHp = 82; p1.meter = 45;
-    p2.x = 640; p2.y = CFG.GROUND; p2.dir = -1;
-    p2.state = 'block'; p2.blocking = true;
-    p2.hp = 64; p2.dispHp = 64; p2.meter = 70;
+    p1.x = 500; p1.y = CFG.GROUND - 150; p1.dir = 1;
+    p1.state = 'jump'; p1.stateT = 0; p1.attack = null; p1.landT = 0; p1.grounded = false;
+    p1.hp = 90; p1.dispHp = 90; p1.meter = 55;
+    p2.x = 780; p2.y = CFG.GROUND - 40; p2.dir = -1;
+    p2.state = 'jump'; p2.stateT = 0; p2.attack = null; p2.landT = 0; p2.grounded = false;
+    p2.hp = 88; p2.dispHp = 88; p2.meter = 70;
     p1.wins = 0; p2.wins = 0;
+    spawnDust(game, p2.x, CFG.GROUND, 5);
+    for (let i = 0; i < 3; i++) updateFx(game);
   } else if (n === 2) {
-    // Special landing: Bara's tiger rush connects, sparks + shake.
+    // Hit: punch connects — impact flash on the struck fighter, spark burst,
+    // impact ring, floating damage number, small screen shake.
     game.phase = 'fight';
     game.round = 2;
     game.timerFrames = 31 * 60;
     p1.x = 560; p1.y = CFG.GROUND; p1.dir = 1;
+    p1.state = 'punch'; p1.stateT = 6; p1.attack = 'punch'; p1.hasHit = true;
+    p1.hp = 74; p1.dispHp = 74; p1.meter = 45;
+    p2.x = 700; p2.y = CFG.GROUND; p2.dir = -1;
+    p2.state = 'hit'; p2.stateT = 4; p2.hitstun = 11; p2.flash = 8; p2.vx = 4;
+    p2.hp = 93; p2.dispHp = 100; p2.meter = 88;
+    p1.wins = 1; p2.wins = 0;
+    spawnSparks(game, 660, CFG.GROUND - 110, 16, false);
+    for (let i = 0; i < 4; i++) updateSparks(game);
+    spawnRing(game, 660, CFG.GROUND - 110, false);
+    spawnDamageNumber(game, 660, CFG.GROUND - 175, 7, false);
+    game.flash = 0.12;
+    game.shake = 3;
+    game.shakeX = 3;
+    game.shakeY = -2;
+  } else if (n === 3) {
+    // Special: Bara's tiger rush with motion-trail ghosts, big spark burst,
+    // impact ring, big damage number, heavy screen shake.
+    game.phase = 'fight';
+    game.round = 2;
+    game.timerFrames = 24 * 60;
+    p1.x = 560; p1.y = CFG.GROUND; p1.dir = 1;
     p1.state = 'special'; p1.stateT = 14; p1.attack = 'special'; p1.hasHit = true;
     p1.hp = 74; p1.dispHp = 74; p1.meter = 0;
-    p2.x = 700; p2.y = CFG.GROUND; p2.dir = -1;
-    p2.state = 'hit'; p2.stateT = 4; p2.hitstun = 24; p2.flash = 5; p2.vx = 4;
-    p2.hp = 30; p2.dispHp = 42; p2.meter = 88;
+    p2.x = 720; p2.y = CFG.GROUND; p2.dir = -1;
+    p2.state = 'hit'; p2.stateT = 4; p2.hitstun = 24; p2.flash = 6; p2.vx = 6;
+    p2.hp = 30; p2.dispHp = 52; p2.meter = 88;
     p1.wins = 1; p2.wins = 0;
-    spawnSparks(game, 660, CFG.GROUND - 110, 22, true);
-    // Advance the sparks a few fixed steps so they have spread (deterministic).
-    for (let i = 0; i < 6; i++) updateSparks(game);
-    game.shake = 10;
-    game.shakeX = 8;
-    game.shakeY = -5;
-  } else if (n === 3) {
-    // KO: Bayu down, K.O.! banner, Bara wins the round.
+    // Motion-trail ghosts trailing behind the lunge.
+    for (let i = 0; i < 4; i++) {
+      game.trails.push({ ...p1, x: p1.x - 44 * (i + 1), life: 12 - i * 2, maxLife: 12 });
+    }
+    spawnSparks(game, 690, CFG.GROUND - 108, 28, true);
+    for (let i = 0; i < 5; i++) updateSparks(game);
+    spawnRing(game, 690, CFG.GROUND - 108, true);
+    spawnDamageNumber(game, 690, CFG.GROUND - 185, 22, true);
+    game.flash = 0.3;
+    game.shake = 14;
+    game.shakeX = 10;
+    game.shakeY = -6;
+  } else {
+    // KO: Bayu down, K.O.! banner, KO slow-mo zoom on the downed fighter.
     game.phase = 'roundEnd';
     game.round = 1;
     game.timerFrames = 12 * 60;
     p1.x = 560; p1.y = CFG.GROUND; p1.dir = 1;
     p1.state = 'win'; p1.hp = 58; p1.dispHp = 58; p1.meter = 20;
-    p2.x = 760; p2.y = CFG.GROUND; p2.dir = -1;
+    p2.x = 780; p2.y = CFG.GROUND; p2.dir = -1;
     p2.state = 'ko'; p2.hp = 0; p2.dispHp = 0; p2.meter = 40;
     p1.wins = 1; p2.wins = 0;
     game.banner = { text: 'K.O.!', sub: 'BARA memenangkan ronde 1', color: '#ff5a3c', age: 20, pop: false };
-  } else {
-    // Title screen with both fighters and controls.
-    game.phase = 'title';
-    game.round = 1;
-    game.timerFrames = CFG.ROUND_TIME * 60;
-    p1.x = 380; p1.y = CFG.GROUND; p1.dir = 1;
-    p1.state = 'idle'; p1.hp = 100; p1.dispHp = 100; p1.meter = 60;
-    p2.x = 900; p2.y = CFG.GROUND; p2.dir = -1;
-    p2.state = 'idle'; p2.hp = 100; p2.dispHp = 100; p2.meter = 60;
-    p1.wins = 0; p2.wins = 0;
+    game.koZoom = 1;
+    game.koZoomX = p2.x;
+    game.koZoomY = CFG.GROUND - 80;
+    game.flash = 0.15;
+    spawnDust(game, p2.x, CFG.GROUND, 6);
+    for (let i = 0; i < 3; i++) updateFx(game);
   }
 }

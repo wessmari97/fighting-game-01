@@ -37,12 +37,46 @@ export function drawSparks(ctx, sparks) {
   ctx.globalAlpha = 1;
 }
 
+function hexA(hex, alpha) {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+// Dynamic shadow: shrinks and fades as the fighter jumps higher, grows and
+// darkens on landing (landT pulse). Returns the metrics the tests read.
+export function shadowMetrics(f) {
+  const height = Math.max(0, CFG.GROUND - f.y);
+  const airK = Math.max(0.3, 1 - height / 420);
+  const landK = 1 + 0.3 * ((f.landT || 0) / 6);
+  return {
+    height,
+    scale: Math.min(1.25, airK * landK),
+    alpha: 0.38 * airK * Math.min(1.2, landK),
+    rx: 52 * (0.55 + 0.45 * airK) * landK,
+    ry: 10 * (0.55 + 0.45 * airK) * landK,
+  };
+}
+
 export function drawFighter(ctx, f, frame) {
-  // Ground shadow.
-  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  // Dynamic ground shadow (soft, blurred).
+  const sm = shadowMetrics(f);
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.55)';
+  ctx.shadowBlur = 14;
+  ctx.fillStyle = `rgba(0,0,0,${sm.alpha.toFixed(3)})`;
   ctx.beginPath();
-  ctx.ellipse(f.x, CFG.GROUND + 8, 52, 10, 0, 0, Math.PI * 2);
+  ctx.ellipse(f.x, CFG.GROUND + 8, sm.rx, sm.ry, 0, 0, Math.PI * 2);
   ctx.fill();
+  ctx.restore();
+
+  // Rim-light glow behind the fighter so they pop off the background.
+  const glow = ctx.createRadialGradient(f.x, f.y - 100, 20, f.x, f.y - 100, 130);
+  glow.addColorStop(0, hexA(f.specialColor, 0.16));
+  glow.addColorStop(1, hexA(f.specialColor, 0));
+  ctx.fillStyle = glow;
+  ctx.fillRect(f.x - 130, f.y - 230, 260, 260);
 
   if (f.state === 'ko') {
     drawDown(ctx, f, frame);
@@ -181,14 +215,33 @@ export function drawFighter(ctx, f, frame) {
   ctx.arc(shX + lean * 0.4 + d * 8, headY - 2, 2.6, 0, Math.PI * 2);
   ctx.fill();
 
+  // Rim-light arc on the side facing the opponent.
+  ctx.strokeStyle = f.specialColor;
+  ctx.globalAlpha = 0.32;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  const a0 = d > 0 ? -1.15 : Math.PI - 1.15;
+  ctx.arc(f.x, f.y - 100, 96, a0, a0 + 2.3);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+
   // Hit flash: a tight white wash over the torso, never hiding the fighter.
+  // Stronger on fresh hits, with a red edge on heavy hits.
   if (f.flash > 0) {
-    ctx.globalAlpha = Math.min(0.38, f.flash / 12);
+    ctx.globalAlpha = Math.min(0.55, f.flash / 10);
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
     ctx.ellipse(f.x, f.y - 100, 32, 76, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.globalAlpha = 1;
+    if (f.flash >= 6) {
+      ctx.globalAlpha = 0.22;
+      ctx.fillStyle = '#ff5a3c';
+      ctx.beginPath();
+      ctx.ellipse(f.x, f.y - 100, 32, 76, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
   }
 }
 
