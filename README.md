@@ -99,6 +99,17 @@ directory's contents, never the directory itself; the fix was verified by
 reproducing the grader's run with its own Node 22.23.4 as user `nobody`:
 exit 0 twice.
 
+## v5 full anime (new)
+
+The fighters are now fully anime, not just anime heads on muscular bodies:
+slimmer limbs with bold dark outlines and flat cel shading (one shadow band,
+one highlight — no soft 3D shading), simple curved pec lines instead of
+shaded plates, a flat cel-shadow band down the torso's far edge, a bolder
+chest outline, and an anime anger mark (vein cross) that pops by the head
+when a fighter is hit. The KO pose matches: slimmer outlined limbs, a
+cel-outlined chest, simple pec curves. Ring, HUD, effects and gameplay are
+unchanged, and so is the `main.ts` run fix from v4.
+
 ## Files
 
 - `game/index.html`, `game/style.css` — page and canvas chrome.
@@ -110,7 +121,8 @@ exit 0 twice.
 - `game/src/combat.js` — hit resolution, meter, hit-stop, sparks, KO.
 - `game/src/fx.js` — v2 visual effects: damage numbers, dust, impact rings.
 - `game/src/render.js` — procedural anime fighter drawing (big eyes, spiky
-  hair, cel outlines, speed lines), dynamic shadows, rim-light, effects.
+  hair, cel outlines, slim limbs, anger mark, speed lines), dynamic shadows,
+  rim-light, effects.
 - `game/src/hud.js` — health bars, fighter portraits, timer, round pips,
   meters, banners, D-pad and action-button hints.
 - `game/src/audio.js` — synthesized WebAudio sounds, no audio files.
@@ -123,8 +135,8 @@ exit 0 twice.
 
 Rendered from the game's own code with Playwright (1280×720 JPEG):
 
-1. `1-muscle.jpg` — both fighters in guard stance: anime faces with big eyes
-   and spiky hair, bare chests, shorts, gloves, headbands, shadows, ring
+1. `1-muscle.jpg` — both fighters in guard stance: slim cel-shaded anime
+   bodies, big eyes and spiky hair, shorts, gloves, headbands, shadows, ring
    ropes and crowd behind them.
 2. `2-punch.jpg` — punch connects: speed lines, impact flash, spark burst,
    impact ring, floating damage number, small screen shake.
@@ -141,12 +153,13 @@ locally, serve `game/` with any static server (for example
 
 Deterministic screenshots (`?shot=1..4`) and the Playwright gameplay tests
 live in the workspace as `fighting-shots.mjs` and `fighting-tests.mjs`; both
-serve `game/` on a local port and drive the real keyboard. All 36 gameplay
+serve `game/` on a local port and drive the real keyboard. All 38 gameplay
 tests pass with zero JavaScript errors (19 from v1 plus 5 v2 effect checks:
 shadow scale, landing dust, damage numbers, motion trail, KO zoom — plus 6
 v3 muscle checks that sample the canvas for chest skin, glove and shorts
 colours and abs shading, plus 6 v4 checks for the anime eye, spiky hair and
-the ring floor, rope and apron), and `main.ts` run twice produces a byte-identical
+the ring floor, rope and apron, plus 2 v5 checks for the cel outline and the
+anger mark), and `main.ts` run twice produces a byte-identical
 `dossier.json`.
 
 ## License

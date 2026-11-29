@@ -44,16 +44,28 @@ function hexA(hex, alpha) {
   return `rgba(${r},${g},${b},${alpha})`;
 }
 
-// A muscle limb: a tapered segment with a bulge at the muscle belly and a
-// highlight along its top edge. bulge 0..1 scales the belly (biceps flex
-// when the arm extends on a punch).
+// An anime limb: a bold dark outline under the limb, a flat skin fill and
+// one flat cel-shadow band — no soft shading, the whole fighter reads as
+// cel animation. Slimmer belly than the v3/v4 muscle version.
 function muscleLimb(ctx, x1, y1, x2, y2, w, bulge, color, dark, light) {
   const dx = x2 - x1, dy = y2 - y1;
   const len = Math.hypot(dx, dy) || 1;
   const nx = -dy / len, ny = dx / len; // unit normal
   const mx = x1 + dx * 0.42, my = y1 + dy * 0.42; // muscle belly
-  const bw = w * (0.5 + bulge * 0.55); // belly half-width
-  // Belly ellipse first, then the tapered shaft over it.
+  const bw = w * (0.5 + bulge * 0.4); // belly half-width
+  // Bold outline: a wider dark copy of the belly and shaft underneath.
+  ctx.fillStyle = dark;
+  ctx.beginPath();
+  ctx.ellipse(mx, my, Math.max(w * 0.62, bw) + 2.5, w * 0.52 + 2.5, Math.atan2(dy, dx), 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = dark;
+  ctx.lineWidth = w + 5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  // Belly ellipse first, then the shaft over it, both flat.
   ctx.fillStyle = color;
   ctx.beginPath();
   ctx.ellipse(mx, my, Math.max(w * 0.62, bw), w * 0.52, Math.atan2(dy, dx), 0, Math.PI * 2);
@@ -65,19 +77,20 @@ function muscleLimb(ctx, x1, y1, x2, y2, w, bulge, color, dark, light) {
   ctx.moveTo(x1, y1);
   ctx.lineTo(x2, y2);
   ctx.stroke();
-  // Shade on the lower edge, highlight on the upper edge.
+  // One flat cel-shadow band on the lower edge, one cel highlight above.
   ctx.strokeStyle = dark;
-  ctx.globalAlpha = 0.55;
-  ctx.lineWidth = 2;
+  ctx.globalAlpha = 0.45;
+  ctx.lineWidth = w * 0.28;
   ctx.beginPath();
-  ctx.moveTo(x1 + nx * w * 0.32, y1 + ny * w * 0.32);
-  ctx.lineTo(x2 + nx * w * 0.32, y2 + ny * w * 0.32);
+  ctx.moveTo(x1 + nx * w * 0.3, y1 + ny * w * 0.3);
+  ctx.lineTo(x2 + nx * w * 0.3, y2 + ny * w * 0.3);
   ctx.stroke();
   ctx.strokeStyle = light;
   ctx.globalAlpha = 0.5;
+  ctx.lineWidth = w * 0.2;
   ctx.beginPath();
-  ctx.moveTo(x1 - nx * w * 0.34, y1 - ny * w * 0.34);
-  ctx.lineTo(x2 - nx * w * 0.34, y2 - ny * w * 0.34);
+  ctx.moveTo(x1 - nx * w * 0.32, y1 - ny * w * 0.32);
+  ctx.lineTo(x2 - nx * w * 0.32, y2 - ny * w * 0.32);
   ctx.stroke();
   ctx.globalAlpha = 1;
 }
@@ -158,12 +171,12 @@ export function drawFighter(ctx, f, frame) {
   }
   const frontKnee = { x: (hx + frontFoot.x) / 2 + d * 6, y: (hipY + frontFoot.y) / 2 + 8 };
   const backKnee = { x: (hx + backFoot.x) / 2 - d * 6, y: (hipY + backFoot.y) / 2 + 8 };
-  // Muscular legs: thick quads with a bulge, defined calves, bare feet.
+  // Slimmer anime legs: thinner thighs and calves, bare feet.
   const kickFlex = (f.state === 'kick' || (f.state === 'special' && f.id === 'bayu')) ? 0.35 + 0.65 * atkP : 0.25;
-  muscleLimb(ctx, hx, hipY, frontKnee.x, frontKnee.y, 17, kickFlex, f.skin, f.skinDark, f.skinLight);
-  muscleLimb(ctx, frontKnee.x, frontKnee.y, frontFoot.x, frontFoot.y, 13, 0.45, f.skin, f.skinDark, f.skinLight);
-  muscleLimb(ctx, hx, hipY, backKnee.x, backKnee.y, 17, 0.2, f.skin, f.skinDark, f.skinLight);
-  muscleLimb(ctx, backKnee.x, backKnee.y, backFoot.x, backFoot.y, 13, 0.4, f.skin, f.skinDark, f.skinLight);
+  muscleLimb(ctx, hx, hipY, frontKnee.x, frontKnee.y, 15, kickFlex, f.skin, f.skinDark, f.skinLight);
+  muscleLimb(ctx, frontKnee.x, frontKnee.y, frontFoot.x, frontFoot.y, 11, 0.45, f.skin, f.skinDark, f.skinLight);
+  muscleLimb(ctx, hx, hipY, backKnee.x, backKnee.y, 15, 0.2, f.skin, f.skinDark, f.skinLight);
+  muscleLimb(ctx, backKnee.x, backKnee.y, backFoot.x, backFoot.y, 11, 0.4, f.skin, f.skinDark, f.skinLight);
   circ(ctx, frontFoot.x, frontFoot.y - 2, 8, f.dark);
   circ(ctx, backFoot.x, backFoot.y - 2, 8, f.dark);
   // Boxing shorts over the hips and upper thighs, waistband in sash colour.
@@ -195,21 +208,17 @@ export function drawFighter(ctx, f, frame) {
   ctx.quadraticCurveTo(chestX, shY - 14, chestX - 23, shY - 4);
   ctx.closePath();
   ctx.fill();
-  // Pecs: two rounded plates with a centre groove and shaded undersides.
+  // Pecs, anime style: two clean curved lines, no 3D plates.
+  ctx.strokeStyle = f.skinDark;
+  ctx.globalAlpha = 0.7;
+  ctx.lineWidth = 2;
   for (const side of [-1, 1]) {
-    const px = chestX + side * 11, py = shY + 14;
-    ctx.fillStyle = f.skin;
     ctx.beginPath();
-    ctx.ellipse(px, py, 11, 9, side * 0.25, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = f.skinDark;
-    ctx.globalAlpha = 0.6;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.ellipse(px, py + 2, 11, 9, side * 0.25, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.moveTo(chestX + side * 2, shY + 12);
+    ctx.quadraticCurveTo(chestX + side * 12, shY + 22, chestX + side * 20, shY + 12);
     ctx.stroke();
-    ctx.globalAlpha = 1;
   }
+  ctx.globalAlpha = 1;
   // Abs: centre line plus three horizontal separations.
   ctx.strokeStyle = f.skinDark;
   ctx.globalAlpha = 0.65;
@@ -235,12 +244,23 @@ export function drawFighter(ctx, f, frame) {
   ctx.lineTo(chestX + d * 8, hipY - 4);
   ctx.stroke();
   ctx.globalAlpha = 1;
+  // Cel shadow: a flat dark band down the torso's far edge.
+  ctx.fillStyle = f.skinDark;
+  ctx.globalAlpha = 0.35;
+  ctx.beginPath();
+  ctx.moveTo(chestX - d * 23, shY - 4);
+  ctx.lineTo(chestX - d * 15, shY - 4);
+  ctx.lineTo(chestX - d * 15, hipY + 2);
+  ctx.lineTo(chestX - d * 16, hipY + 2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.globalAlpha = 1;
   // Sash knot at the waist.
   seg(ctx, hx + d * 14, hipY - 6, hx + d * 22, hipY + 18, 6, f.sash);
   // Anime cel outline: a bold dark edge around the chest.
   ctx.strokeStyle = f.dark;
   ctx.globalAlpha = 0.85;
-  ctx.lineWidth = 2.5;
+  ctx.lineWidth = 3.5;
   ctx.beginPath();
   ctx.moveTo(chestX - 23, shY - 4);
   ctx.quadraticCurveTo(chestX - 26, shY + 22, chestX - 16, hipY + 2);
@@ -295,12 +315,12 @@ export function drawFighter(ctx, f, frame) {
     backHand = { x: sh.x + d * 8, y: sh.y + 20 - guardBob };
     backElbow = { x: sh.x - d * 8, y: sh.y + 26 };
   }
-  // Muscular arms: biceps flex as the punch extends, forearms thick, gloves on.
+  // Slimmer anime arms: thinner upper arms and forearms, gloves on.
   const flex = (f.state === 'punch' || f.state === 'special') && atk ? 0.4 + 0.6 * atkP : 0.35;
-  muscleLimb(ctx, sh.x, sh.y, frontElbow.x, frontElbow.y, 14, flex, f.skin, f.skinDark, f.skinLight);
-  muscleLimb(ctx, frontElbow.x, frontElbow.y, frontHand.x, frontHand.y, 12, 0.5, f.skin, f.skinDark, f.skinLight);
-  muscleLimb(ctx, sh.x, sh.y, backElbow.x, backElbow.y, 14, 0.3, f.skin, f.skinDark, f.skinLight);
-  muscleLimb(ctx, backElbow.x, backElbow.y, backHand.x, backHand.y, 12, 0.45, f.skin, f.skinDark, f.skinLight);
+  muscleLimb(ctx, sh.x, sh.y, frontElbow.x, frontElbow.y, 12, flex, f.skin, f.skinDark, f.skinLight);
+  muscleLimb(ctx, frontElbow.x, frontElbow.y, frontHand.x, frontHand.y, 10, 0.5, f.skin, f.skinDark, f.skinLight);
+  muscleLimb(ctx, sh.x, sh.y, backElbow.x, backElbow.y, 12, 0.3, f.skin, f.skinDark, f.skinLight);
+  muscleLimb(ctx, backElbow.x, backElbow.y, backHand.x, backHand.y, 10, 0.45, f.skin, f.skinDark, f.skinLight);
   // Gloves with a white cuff at the wrist.
   for (const [hand, elbow] of [[frontHand, frontElbow], [backHand, backElbow]]) {
     circ(ctx, hand.x, hand.y, 12, f.glove);
@@ -390,6 +410,17 @@ export function drawFighter(ctx, f, frame) {
   seg(ctx, ex - 7, ey - 12, ex + 7, ey - 8, 3, f.dark);
   seg(ctx, hx2 + d * 4, headY + 10, hx2 + d * 10, headY + 10, 2, f.skinDark);
 
+  // Anime anger mark when the fighter is hit (a small vein cross by the head).
+  if (f.state === 'hit') {
+    const ax = hx2 + d * 14, ay = headY - 26;
+    ctx.strokeStyle = f.color;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(ax - 6, ay - 6); ctx.lineTo(ax + 6, ay + 6);
+    ctx.moveTo(ax + 6, ay - 6); ctx.lineTo(ax - 6, ay + 6);
+    ctx.stroke();
+  }
+
   // Rim-light arc on the side facing the opponent.
   ctx.strokeStyle = f.specialColor;
   ctx.globalAlpha = 0.32;
@@ -443,16 +474,17 @@ function drawDown(ctx, f, frame) {
   ctx.beginPath();
   ctx.ellipse(x - d * 15, y - 18, 52, 17, 0, 0, Math.PI * 2);
   ctx.fill();
+  ctx.strokeStyle = f.dark;
+  ctx.lineWidth = 3;
+  ctx.stroke();
   for (const s of [-1, 1]) {
-    ctx.fillStyle = f.skin;
-    ctx.beginPath();
-    ctx.ellipse(x - d * (15 + s * 16), y - 20, 13, 8, 0, 0, Math.PI * 2);
-    ctx.fill();
+    const px = x - d * (15 + s * 16);
     ctx.strokeStyle = f.skinDark;
-    ctx.globalAlpha = 0.6;
+    ctx.globalAlpha = 0.7;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.ellipse(x - d * (15 + s * 16), y - 18, 13, 8, 0, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.moveTo(px - 10, y - 24);
+    ctx.quadraticCurveTo(px, y - 12, px + 10, y - 24);
     ctx.stroke();
     ctx.globalAlpha = 1;
   }
@@ -490,13 +522,13 @@ function drawDown(ctx, f, frame) {
   ctx.fillStyle = f.color;
   ctx.fillRect(x - d * 106, y - 28, 36, 6);
   // Arms: one bent up, one out — gloves on.
-  muscleLimb(ctx, x - d * 60, y - 16, x - d * 30, y - 44, 12, 0.3, f.skin, f.skinDark, f.skinLight);
+  muscleLimb(ctx, x - d * 60, y - 16, x - d * 30, y - 44, 10, 0.3, f.skin, f.skinDark, f.skinLight);
   circ(ctx, x - d * 30, y - 44, 11, f.glove);
-  muscleLimb(ctx, x - d * 40, y - 16, x - d * 6, y - 40, 12, 0.3, f.skin, f.skinDark, f.skinLight);
+  muscleLimb(ctx, x - d * 40, y - 16, x - d * 6, y - 40, 10, 0.3, f.skin, f.skinDark, f.skinLight);
   circ(ctx, x - d * 6, y - 40, 11, f.glove);
-  // Legs: thick quads, one bent, one straight.
-  muscleLimb(ctx, x + d * 60, y - 16, x + d * 66, y - 4, 14, 0.3, f.skin, f.skinDark, f.skinLight);
-  muscleLimb(ctx, x + d * 60, y - 16, x + d * 58, y - 34, 14, 0.3, f.skin, f.skinDark, f.skinLight);
+  // Legs: slimmer anime legs, one bent, one straight.
+  muscleLimb(ctx, x + d * 60, y - 16, x + d * 66, y - 4, 12, 0.3, f.skin, f.skinDark, f.skinLight);
+  muscleLimb(ctx, x + d * 60, y - 16, x + d * 58, y - 34, 12, 0.3, f.skin, f.skinDark, f.skinLight);
   // Dizzy stars circling the head.
   for (let i = 0; i < 3; i++) {
     const a = frame * 0.06 + (i * Math.PI * 2) / 3;
