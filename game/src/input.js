@@ -64,7 +64,8 @@ export const GAME_KEYS = new Set([
   'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
   'KeyK', 'KeyL', 'Comma', 'Period',
   'KeyP', 'KeyR', 'KeyM', 'KeyC', 'Enter', 'Space', 'Escape',
-  'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', // v6 fighter select, v9: 5th fighter
+  'KeyV', // v10: survival mode on the title screen
+  'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal', // v6 fighter select, v9: 5th fighter, v10: 6th fighter
 ]);
 
 // Per-player control mapping.

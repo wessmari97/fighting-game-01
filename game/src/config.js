@@ -40,6 +40,13 @@ export const ATTACKS = {
     range: 150, damage: 26, kb: 14, hitstun: 28,
     height: 76, yOff: 100, meter: 0, hitstop: 12, shake: 16,
   },
+  // v10: super move — jump + special at full meter. The biggest hit in
+  // the game: long startup, huge range and damage, heavy knockback.
+  super: {
+    startup: 12, active: 10, recover: 26,
+    range: 190, damage: 34, kb: 16, hitstun: 32,
+    height: 80, yOff: 100, meter: 0, hitstop: 14, shake: 20,
+  },
   // v8: air attacks — quick jab and a diving kick, aimed down at the
   // opponent (low yOff so they connect while descending onto the foe).
   airpunch: {

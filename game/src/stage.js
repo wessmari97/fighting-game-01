@@ -36,6 +36,13 @@ for (let row = 0; row < 5; row++) {
 }
 
 export function drawStage(ctx, frame, stage, excite = 0) {
+  // v10: fifth arena — Hutan (an Indonesian jungle clearing). Tall trees,
+  // hanging vines, sun rays through the canopy, ferns, the crowd on the
+  // forest floor; the ring stays the default.
+  if (stage === 'hutan') {
+    drawHutan(ctx, frame, excite);
+    return;
+  }
   // v9: fourth arena — Candi (a temple courtyard at dawn). Stone gates,
   // a statue, torches and mist; the ring stays the default.
   if (stage === 'candi') {
@@ -641,6 +648,175 @@ function drawPantai(ctx, frame, excite = 0) {
   ctx.font = 'bold 44px "Arial Black", Arial, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('★ PANTAI ★', CFG.W / 2, 682);
+
+  drawVignette(ctx);
+}
+
+// v10: Hutan arena — an Indonesian jungle clearing at midday. A dark
+// canopy overhead with sun rays cutting through, tall trees with hanging
+// vines, ferns at the edges, the crowd on the forest floor, earth and
+// fallen leaves under the fighters and a dark-green apron. Same ground
+// line (fighters stand at CFG.GROUND = 600), no ropes — a jungle bout.
+const hutanRand = mulberry32(20261210);
+const LEAVES = [];
+for (let i = 0; i < 30; i++) {
+  LEAVES.push({
+    x: 30 + hutanRand() * 1220,
+    y: 566 + hutanRand() * 66,
+    rx: 4 + hutanRand() * 8,
+    ry: 2 + hutanRand() * 3,
+    col: ['#a16207', '#ca8a04', '#78350f', '#4a7c2e'][Math.floor(hutanRand() * 4)],
+  });
+}
+
+function drawHutan(ctx, frame, excite = 0) {
+  // Jungle sky: deep green canopy up top, lighter where the sun breaks
+  // through, warm earth at the horizon.
+  const sky = ctx.createLinearGradient(0, 0, 0, CFG.H);
+  sky.addColorStop(0, '#0b1f14');
+  sky.addColorStop(0.5, '#14532d');
+  sky.addColorStop(0.8, '#3f6212');
+  sky.addColorStop(1, '#2d1f0e');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, CFG.W, CFG.H);
+
+  // God rays: translucent gold wedges slanting down from the canopy.
+  ctx.fillStyle = 'rgba(255,230,150,0.10)';
+  for (const [rx, rw] of [[300, 90], [620, 120], [950, 80]]) {
+    ctx.beginPath();
+    ctx.moveTo(rx, 0);
+    ctx.lineTo(rx + rw, 0);
+    ctx.lineTo(rx + rw + 140, 560);
+    ctx.lineTo(rx + 140, 560);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Canopy blobs along the top edge — dark green, overlapping.
+  for (const [cx, cy, cr, col] of [
+    [120, 30, 130, '#166534'], [420, 10, 150, '#14532d'], [760, 24, 140, '#166534'],
+    [1060, 16, 150, '#14532d'], [640, 40, 120, '#15803d'],
+  ]) {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, cr, 60, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Big bright leaves at fixed spots — the jungle's colour signature.
+  for (const [lx, ly, rot, col] of [
+    [190, 90, -0.5, '#22c55e'], [1090, 80, 0.4, '#22c55e'], [640, 58, 0.1, '#16a34a'],
+  ]) {
+    ctx.save();
+    ctx.translate(lx, ly);
+    ctx.rotate(rot);
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 46, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#14532d';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-44, 0);
+    ctx.lineTo(44, 0);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Tall trees on both sides: trunks with hanging vines.
+  for (const tx of [110, 1170]) {
+    ctx.fillStyle = '#3f2d1c';
+    ctx.beginPath();
+    ctx.moveTo(tx - 22, 560);
+    ctx.quadraticCurveTo(tx - 14, 300, tx - 6, 120);
+    ctx.lineTo(tx + 10, 120);
+    ctx.quadraticCurveTo(tx + 18, 300, tx + 26, 560);
+    ctx.closePath();
+    ctx.fill();
+    // Vines hanging from the canopy, swaying gently (deterministic).
+    for (let v = 0; v < 3; v++) {
+      const vx = tx + (v - 1) * 34;
+      const sway = Math.sin(frame * 0.02 + tx + v * 2) * 6;
+      ctx.strokeStyle = '#166534';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(vx, 120);
+      ctx.quadraticCurveTo(vx + sway, 220, vx + sway * 1.5, 300 + v * 24);
+      ctx.stroke();
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.ellipse(vx + sway * 1.5, 300 + v * 24, 12, 5, 0.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Ferns at the floor edges.
+  for (const fx of [60, 240, 1040, 1220]) {
+    ctx.strokeStyle = '#16a34a';
+    ctx.lineWidth = 5;
+    for (let i = -2; i <= 2; i++) {
+      ctx.beginPath();
+      ctx.moveTo(fx, 560);
+      ctx.quadraticCurveTo(fx + i * 14, 510, fx + i * 26, 470 + Math.abs(i) * 8);
+      ctx.stroke();
+    }
+  }
+
+  // Jungle crowd: the seeded crowd, standing on the forest floor behind
+  // the fight.
+  let ci = 0;
+  for (const c of CROWD) {
+    if (ci % 3 !== 0) { ci++; continue; }
+    ci++;
+    const bob = Math.sin(frame * 0.04 + c.ph) * (1.5 + excite * 7)
+      - (excite > 0 ? Math.abs(Math.sin(frame * 0.25 + c.ph)) * excite * 8 : 0);
+    const cy = 512 + (ci % 2) * 24;
+    ctx.fillStyle = c.shirt;
+    ctx.fillRect(c.x - 8, cy + 4 + bob, 16, 22);
+    ctx.fillStyle = c.skin;
+    ctx.beginPath();
+    ctx.arc(c.x, cy + bob, c.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Earth floor with moss patches and fallen leaves (fighters stand on it;
+  // feet at CFG.GROUND = 600).
+  ctx.fillStyle = '#5d4030';
+  ctx.fillRect(0, 560, CFG.W, 80);
+  ctx.fillStyle = 'rgba(255,255,255,0.18)';
+  ctx.fillRect(0, 560, CFG.W, 4);
+  for (let i = 0; i < 8; i++) {
+    ctx.fillStyle = '#4a7c2e';
+    ctx.beginPath();
+    ctx.ellipse(120 + i * 150, 592 + (i % 3) * 12, 42, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  for (const l of LEAVES) {
+    ctx.fillStyle = l.col;
+    ctx.beginPath();
+    ctx.ellipse(l.x, l.y, l.rx, l.ry, 0.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Centre logo circle under the fighters.
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(640, 600, 72, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.4)';
+  ctx.font = 'bold 20px "Arial Black", Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('HUTAN', 640, 596);
+  ctx.fillText('RIMBA', 640, 618);
+
+  // Dark-green apron with the HUTAN banner.
+  ctx.fillStyle = '#1a2e1a';
+  ctx.fillRect(0, 640, CFG.W, 80);
+  ctx.fillStyle = '#ffd23e';
+  ctx.fillRect(0, 640, CFG.W, 6);
+  ctx.font = 'bold 44px "Arial Black", Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('★ HUTAN ★', CFG.W / 2, 682);
 
   drawVignette(ctx);
 }

@@ -25,6 +25,7 @@ const game = {
   floatTexts: [], // v8: PARRY! / LEMPAR! callout words
   crowdExcite: 0, // v8: frames the crowd jumps (a special landed, a KO)
   arcade: null, // v8: { order: [fighter ids], idx, total } while in arcade mode
+  survival: null, // v10: { order, streak, total, result, difficulty, p2pick } in survival mode
   lastRoundWinner: null, // v8: winner of the round just fought (arcade bouts)
   round: 1,
   timerFrames: CFG.ROUND_TIME * 60,
@@ -61,11 +62,13 @@ const game = {
     selP1srikandi: { x: 590, y: 584, w: 46, h: 46, pick: { slot: 'p1', id: 'srikandi' }, hover: false },
     selP1garuda: { x: 650, y: 584, w: 46, h: 46, pick: { slot: 'p1', id: 'garuda' }, hover: false },
     selP1dewi: { x: 710, y: 584, w: 46, h: 46, pick: { slot: 'p1', id: 'dewi' }, hover: false },
+    selP1jaka: { x: 770, y: 584, w: 46, h: 46, pick: { slot: 'p1', id: 'jaka' }, hover: false },
     selP2bara: { x: 470, y: 640, w: 46, h: 46, pick: { slot: 'p2', id: 'bara' }, hover: false },
     selP2bayu: { x: 530, y: 640, w: 46, h: 46, pick: { slot: 'p2', id: 'bayu' }, hover: false },
     selP2srikandi: { x: 590, y: 640, w: 46, h: 46, pick: { slot: 'p2', id: 'srikandi' }, hover: false },
     selP2garuda: { x: 650, y: 640, w: 46, h: 46, pick: { slot: 'p2', id: 'garuda' }, hover: false },
     selP2dewi: { x: 710, y: 640, w: 46, h: 46, pick: { slot: 'p2', id: 'dewi' }, hover: false },
+    selP2jaka: { x: 770, y: 640, w: 46, h: 46, pick: { slot: 'p2', id: 'jaka' }, hover: false },
   },
 };
 
@@ -140,7 +143,18 @@ function startMatch(mode) {
   game.mode = mode;
   game.round = 1;
   game.arcade = null;
+  game.survival = null;
   game.lastRoundWinner = null;
+  if (mode === 'survival') {
+    // v10: survival mode — endless CPU bouts, one round per bout. Win a
+    // bout to raise the streak and face the next fighter; lose one and
+    // the run ends. The opponent cycles the roster P1 did not pick, and
+    // the difficulty ramps with the streak (easy, then normal, then hard).
+    const order = ROSTER.filter((id) => id !== game.picks.p1);
+    game.survival = { order, streak: 0, total: order.length, result: null, difficulty: 'easy', p2pick: game.picks.p2 };
+    startSurvivalBout(0);
+    return;
+  }
   if (mode === 'arcade') {
     // v8: arcade ladder — the fighters P1 did not pick, one round per bout.
     const order = ROSTER.filter((id) => id !== game.picks.p1);
@@ -163,7 +177,7 @@ function startMatch(mode) {
 
 // v8: arcade mode — a ladder of CPU bouts against the fighters P1 did not
 // pick, one round per bout. Win a bout to advance, lose one and the run ends.
-const ROSTER = ['bara', 'bayu', 'srikandi', 'garuda', 'dewi'];
+const ROSTER = ['bara', 'bayu', 'srikandi', 'garuda', 'dewi', 'jaka'];
 function startArcadeBout(idx) {
   const order = game.arcade.order;
   game.arcade.idx = idx;
@@ -199,6 +213,51 @@ function endArcade(champion) {
   }
   // Restore the P2 pick from before the run.
   game.picks.p2 = game.arcade.p2pick;
+  if (game.sfx) game.sfx.ko();
+}
+
+// v10: survival mode — one round per bout against the next fighter in the
+// cycle. `streak` counts the bouts won so far; the bout number is streak+1.
+// After the first bout the survivor only recovers to 70 health, so the
+// streak is earned, not given; the CPU difficulty ramps with the streak.
+function startSurvivalBout(idx) {
+  const order = game.survival.order;
+  const oppId = order[idx % order.length];
+  game.survival.difficulty = game.survival.streak < 2 ? 'easy'
+    : game.survival.streak < 4 ? 'normal' : 'hard';
+  pickFighters(game.picks.p1, oppId);
+  game.fighters[0].wins = 0;
+  game.fighters[1].wins = 0;
+  game.fighters[0].meter = 0;
+  game.fighters[1].meter = 0;
+  game.round = idx + 1;
+  resetRound();
+  if (game.survival.streak > 0) {
+    game.fighters[0].hp = 70;
+    game.fighters[0].dispHp = 70;
+  }
+  game.phase = 'intro';
+  game.phaseT = 0;
+  game.banner = {
+    text: `SURVIVAL ${game.survival.streak + 1}`,
+    sub: `${game.fighters[0].name} vs ${game.fighters[1].name} — streak ${game.survival.streak}, kalahkan ${game.fighters[1].name}!`,
+    color: '#ffd23e', age: 0, pop: true,
+  };
+  if (game.sfx) game.sfx.round();
+}
+
+function endSurvival() {
+  const [p1] = game.fighters;
+  game.survival.result = 'gameover';
+  game.phase = 'matchEnd';
+  game.phaseT = 0;
+  game.banner = {
+    text: 'SURVIVAL BERAKHIR',
+    sub: `${p1.name} kalah di streak ${game.survival.streak} — tekan R untuk coba lagi`,
+    color: '#ff5a3c', age: 0, pop: true,
+  };
+  // Restore the P2 pick from before the run.
+  game.picks.p2 = game.survival.p2pick;
   if (game.sfx) game.sfx.ko();
 }
 
@@ -301,6 +360,21 @@ function step() {
     game.koZoom = Math.max(0, game.koZoom - 0.015);
     if (game.phaseT >= 110) {
       const [p1, p2] = game.fighters;
+      if (game.mode === 'survival') {
+        // v10: one round is one bout — the round winner takes the bout.
+        // Win to raise the streak and face the next fighter, lose and
+        // the run ends, draw and the same bout replays.
+        const w = game.lastRoundWinner;
+        if (w === p1) {
+          game.survival.streak += 1;
+          startSurvivalBout(game.survival.streak);
+        } else if (w === p2) {
+          endSurvival();
+        } else {
+          startSurvivalBout(game.survival.streak);
+        }
+        return;
+      }
       if (game.mode === 'arcade') {
         // v8: one round is one bout — the round winner takes the bout.
         const w = game.lastRoundWinner;
@@ -363,8 +437,8 @@ function step() {
 
   const [p1, p2] = game.fighters;
   const c1 = readControls(input, P1_KEYS, 1, game.frame);
-  const c2 = game.mode === 'cpu' || game.mode === 'arcade'
-    ? cpuControl(p2, p1, game.frame, game.difficulty)
+  const c2 = game.mode === 'cpu' || game.mode === 'arcade' || game.mode === 'survival'
+    ? cpuControl(p2, p1, game.frame, game.mode === 'survival' ? game.survival.difficulty : game.difficulty)
     : readControls(input, P2_KEYS, 2, game.frame);
   updateFighter(p1, p2, c1, game);
   updateFighter(p2, p1, c2, game);
@@ -422,19 +496,23 @@ function handleGlobalKeys() {
     } else if (input.wasPressed('KeyA')) {
       startMatch('arcade');
       if (game.sfx) game.sfx.click();
+    } else if (input.wasPressed('KeyV')) {
+      // v10: survival mode — endless CPU bouts, streak counts the wins.
+      startMatch('survival');
+      if (game.sfx) game.sfx.click();
     }
-    // v6: fighter select — 1/2/3/4/5 pick P1, 7/8/9/0/- pick P2.
-    const p1Keys = { Digit1: 'bara', Digit2: 'bayu', Digit3: 'srikandi', Digit4: 'garuda', Digit5: 'dewi' };
-    const p2Keys = { Digit7: 'bara', Digit8: 'bayu', Digit9: 'srikandi', Digit0: 'garuda', Minus: 'dewi' };
+    // v6: fighter select — 1/2/3/4/5/6 pick P1, 7/8/9/0/-/ = pick P2.
+    const p1Keys = { Digit1: 'bara', Digit2: 'bayu', Digit3: 'srikandi', Digit4: 'garuda', Digit5: 'dewi', Digit6: 'jaka' };
+    const p2Keys = { Digit7: 'bara', Digit8: 'bayu', Digit9: 'srikandi', Digit0: 'garuda', Minus: 'dewi', Equal: 'jaka' };
     for (const [code, id] of Object.entries(p1Keys)) {
       if (input.wasPressed(code)) pickFighters(id, game.picks.p2);
     }
     for (const [code, id] of Object.entries(p2Keys)) {
       if (input.wasPressed(code)) pickFighters(game.picks.p1, id);
     }
-    // v8: T cycles the arena (ring / pasar malam / pantai / candi) on the title screen.
+    // v8: T cycles the arena (ring / pasar malam / pantai / candi / hutan) on the title screen.
     if (input.wasPressed('KeyT')) {
-      const order = ['ring', 'pasar', 'pantai', 'candi'];
+      const order = ['ring', 'pasar', 'pantai', 'candi', 'hutan'];
       game.stage = order[(order.indexOf(game.stage) + 1) % order.length];
       if (game.sfx) game.sfx.click();
     }
@@ -578,15 +656,15 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
-// Fighter picks (?p1=bara|bayu|srikandi|garuda|dewi&p2=...), arena
-// (?stage=ring|pasar|pantai|candi) and deterministic screenshot poses (?shot=1..4).
+// Fighter picks (?p1=bara|bayu|srikandi|garuda|dewi|jaka&p2=...), arena
+// (?stage=ring|pasar|pantai|candi|hutan) and deterministic screenshot poses (?shot=1..4).
 // Picks apply before the shot pose, so a shot URL can feature any fighter
 // (e.g. ?p2=srikandi&shot=1).
 const params = new URLSearchParams(location.search);
 if (params.get('p1') || params.get('p2')) {
   pickFighters(params.get('p1'), params.get('p2'));
 }
-if (['ring', 'pasar', 'pantai', 'candi'].includes(params.get('stage'))) {
+if (['ring', 'pasar', 'pantai', 'candi', 'hutan'].includes(params.get('stage'))) {
   game.stage = params.get('stage');
 }
 if (['easy', 'normal', 'hard'].includes(params.get('cpu'))) {
@@ -603,7 +681,7 @@ window.__game = {
   start: (mode) => startMatch(mode || '2p'),
   pick: (p1, p2) => pickFighters(p1, p2),
   stage: (s) => {
-    if (['ring', 'pasar', 'pantai', 'candi'].includes(s)) game.stage = s;
+    if (['ring', 'pasar', 'pantai', 'candi', 'hutan'].includes(s)) game.stage = s;
     return game.stage;
   },
   difficulty: (d) => {
@@ -619,6 +697,7 @@ window.__game = {
     stage: game.stage,
     difficulty: game.difficulty,
     arcade: game.arcade ? { idx: game.arcade.idx, total: game.arcade.total, opponent: game.fighters[1].id, result: game.arcade.result } : null,
+    survival: game.survival ? { streak: game.survival.streak, total: game.survival.total, opponent: game.fighters[1].id, result: game.survival.result, difficulty: game.survival.difficulty } : null,
     combo: { count: game.combo.count, attacker: game.combo.attacker ? game.combo.attacker.id : null },
     crowdExcite: game.crowdExcite,
     round: game.round,

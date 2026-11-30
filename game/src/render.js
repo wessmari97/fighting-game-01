@@ -167,7 +167,7 @@ export function drawFighter(ctx, f, frame) {
   if (f.state === 'kick' && atk) {
     // Front leg snaps out horizontally.
     frontFoot = { x: hx + d * (30 + 78 * atkP), y: hipY + 6 };
-  } else if (f.state === 'special' && f.id === 'bayu' && atk) {
+  } else if (f.state === 'special' && (f.id === 'bayu' || f.id === 'jaka') && atk) {
     frontFoot = { x: hx + d * (30 + 110 * atkP), y: hipY - 10 };
   } else if (f.state === 'special2' && f.id === 'bayu' && atk) {
     // Bayu's second special is a spinning kick: the front leg snaps out high.
@@ -176,7 +176,7 @@ export function drawFighter(ctx, f, frame) {
   const frontKnee = { x: (hx + frontFoot.x) / 2 + d * 6, y: (hipY + frontFoot.y) / 2 + 8 };
   const backKnee = { x: (hx + backFoot.x) / 2 - d * 6, y: (hipY + backFoot.y) / 2 + 8 };
   // Slimmer anime legs: thinner thighs and calves, bare feet.
-  const kickFlex = (f.state === 'kick' || (f.state === 'special' && f.id === 'bayu') || (f.state === 'special2' && f.id === 'bayu')) ? 0.35 + 0.65 * atkP : 0.25;
+  const kickFlex = (f.state === 'kick' || (f.state === 'special' && (f.id === 'bayu' || f.id === 'jaka')) || (f.state === 'special2' && f.id === 'bayu')) ? 0.35 + 0.65 * atkP : 0.25;
   muscleLimb(ctx, hx, hipY, frontKnee.x, frontKnee.y, 15 * limbK, kickFlex, f.skin, f.skinDark, f.skinLight);
   muscleLimb(ctx, frontKnee.x, frontKnee.y, frontFoot.x, frontFoot.y, 11 * limbK, 0.45, f.skin, f.skinDark, f.skinLight);
   muscleLimb(ctx, hx, hipY, backKnee.x, backKnee.y, 15 * limbK, 0.2, f.skin, f.skinDark, f.skinLight);
@@ -201,7 +201,7 @@ export function drawFighter(ctx, f, frame) {
   // --- Torso: Srikandi wears a purple top with gold trim; the men fight
   // bare-chested, like the reference boxers. ---
   // Torso twists toward the opponent as a punch extends.
-  const twist = (f.state === 'punch' || f.state === 'special' || f.state === 'special2' || f.state === 'throw') && atk ? d * 8 * atkP : 0;
+  const twist = (f.state === 'punch' || f.state === 'special' || f.state === 'special2' || f.state === 'super' || f.state === 'throw') && atk ? d * 8 * atkP : 0;
   const chestX = shX + twist;
   // Chest: rounded trapezoid, wide at the shoulders, narrow at the waist.
   // v9: a female fighter's top uses f.top when set (Dewi's green top over
@@ -323,6 +323,13 @@ export function drawFighter(ctx, f, frame) {
       backHand = { x: sh.x + d * (24 + 52 * atkP), y: sh.y + 26 };
       backElbow = { x: sh.x + d * 12, y: sh.y + 30 };
     }
+  } else if (f.state === 'super' && atk) {
+    // v10 super: both fists drive forward together, lower and harder than
+    // the second special — the whole body commits to the strike.
+    frontHand = { x: sh.x + d * (34 + 78 * atkP), y: sh.y + 4 };
+    frontElbow = { x: sh.x + d * 18, y: sh.y + 16 };
+    backHand = { x: sh.x + d * (28 + 62 * atkP), y: sh.y + 30 };
+    backElbow = { x: sh.x + d * 14, y: sh.y + 34 };
   } else if (f.state === 'block') {
     frontHand = { x: sh.x + d * 26, y: sh.y - 6 };
     frontElbow = { x: sh.x + d * 20, y: sh.y + 18 };
@@ -354,7 +361,7 @@ export function drawFighter(ctx, f, frame) {
     backElbow = { x: sh.x - d * 8, y: sh.y + 26 };
   }
   // Slimmer anime arms: thinner upper arms and forearms, gloves on.
-  const flex = (f.state === 'punch' || f.state === 'special' || f.state === 'special2' || f.state === 'throw') && atk ? 0.4 + 0.6 * atkP : 0.35;
+  const flex = (f.state === 'punch' || f.state === 'special' || f.state === 'special2' || f.state === 'super' || f.state === 'throw') && atk ? 0.4 + 0.6 * atkP : 0.35;
   muscleLimb(ctx, sh.x, sh.y, frontElbow.x, frontElbow.y, 12 * limbK, flex, f.skin, f.skinDark, f.skinLight);
   muscleLimb(ctx, frontElbow.x, frontElbow.y, frontHand.x, frontHand.y, 10 * limbK, 0.5, f.skin, f.skinDark, f.skinLight);
   muscleLimb(ctx, sh.x, sh.y, backElbow.x, backElbow.y, 12 * limbK, 0.3, f.skin, f.skinDark, f.skinLight);
@@ -386,7 +393,7 @@ export function drawFighter(ctx, f, frame) {
   }
 
   // Anime speed lines behind the extending fist on punches and specials.
-  if ((f.state === 'punch' || f.state === 'special' || f.state === 'special2' || f.state === 'throw') && atk && atkP > 0.3) {
+  if ((f.state === 'punch' || f.state === 'special' || f.state === 'special2' || f.state === 'super' || f.state === 'throw') && atk && atkP > 0.3) {
     ctx.strokeStyle = 'rgba(255,255,255,0.75)';
     ctx.lineWidth = 3;
     for (let i = 0; i < 4; i++) {
@@ -473,6 +480,16 @@ export function drawFighter(ctx, f, frame) {
     }
   }
 
+  // v10: Jaka special — Tendangan Petir: blue lightning bolts crackling
+  // around the spinning kick.
+  if (f.state === 'special' && f.id === 'jaka' && atk) {
+    for (let i = 0; i < 3; i++) {
+      const bx = f.x + d * (40 + i * 30);
+      const by = hipY - 30 - i * 18;
+      drawBolt(ctx, bx, by, 44, i % 2 === 0 ? f.specialColor : '#ffffff');
+    }
+  }
+
   // v9: second-special effects, one per fighter, in the second special's
   // own colour.
   if (f.state === 'special2' && atk) {
@@ -536,6 +553,98 @@ export function drawFighter(ctx, f, frame) {
         ctx.beginPath();
         ctx.ellipse(px, py, 10, 5, a, 0, Math.PI * 2);
         ctx.fill();
+      }
+    } else if (f.id === 'jaka') {
+      // v10: Pukulan Kilat: blue lightning bolts bursting from the fist.
+      for (let i = 0; i < 3; i++) {
+        const bx = frontHand.x + d * (i * 18);
+        const by = frontHand.y - 10 - (i % 2) * 14;
+        drawBolt(ctx, bx, by, 40, i % 2 === 0 ? f.special2Color : '#ffffff');
+      }
+    }
+  }
+
+  // v10: super-move effects, one per fighter, in the super's own colour —
+  // bigger than the specials, with a gold shockwave ring around the fighter.
+  if (f.state === 'super' && atk) {
+    ctx.strokeStyle = '#ffd23e';
+    ctx.globalAlpha = 0.7;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(f.x, f.y - 100, 110 + atkP * 30, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    if (f.id === 'bara') {
+      // Api Neraka: a huge flame burst around the driving fists.
+      for (let i = 0; i < 7; i++) {
+        const fx0 = frontHand.x + (i - 3) * 16;
+        const fy0 = frontHand.y - 8 - (i % 2) * 14;
+        circ(ctx, fx0, fy0, 16 - i, i % 2 === 0 ? f.superColor : '#ffd23e');
+      }
+      drawFlames(ctx, f, frame);
+    } else if (f.id === 'bayu') {
+      // Badai Langit: four wide storm arcs around the spin.
+      ctx.strokeStyle = f.superColor;
+      ctx.globalAlpha = 0.85;
+      ctx.lineWidth = 6;
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath();
+        ctx.arc(f.x, hipY, 80 + i * 24, frame * 0.35 + i, frame * 0.35 + i + 1.8);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    } else if (f.id === 'srikandi') {
+      // Kipas Emas Raksasa: a giant open fan at each hand.
+      for (const hand of [frontHand, backHand]) {
+        ctx.fillStyle = f.superColor;
+        ctx.globalAlpha = 0.9;
+        ctx.beginPath();
+        ctx.moveTo(hand.x, hand.y);
+        ctx.arc(hand.x, hand.y, 36, d > 0 ? -Math.PI / 2 : Math.PI / 2, d > 0 ? Math.PI / 2 : Math.PI * 1.5);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    } else if (f.id === 'garuda') {
+      // Sayap Langit: the widest wing arcs yet, a storm of gold feathers.
+      ctx.strokeStyle = f.superColor;
+      ctx.globalAlpha = 0.9;
+      ctx.lineWidth = 8;
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.arc(sh.x - d * side * 10, sh.y + 10, 112, side > 0 ? -2.2 : -0.9, side > 0 ? -0.6 : 0.9);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      for (let i = 0; i < 12; i++) {
+        const a = frame * 0.24 + (i * Math.PI * 2) / 12;
+        const px = f.x + Math.cos(a) * 122;
+        const py = f.y - 100 + Math.sin(a) * 74;
+        ctx.fillStyle = i % 2 === 0 ? '#fbbf24' : '#fde68a';
+        ctx.beginPath();
+        ctx.ellipse(px, py, 11, 4, a, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (f.id === 'dewi') {
+      // Pusaran Kilat: a vortex of lightning-green leaves and bolts.
+      for (let i = 0; i < 10; i++) {
+        const a = frame * 0.26 + (i * Math.PI) / 5;
+        const px = f.x + Math.cos(a) * 104;
+        const py = f.y - 100 + Math.sin(a) * 64;
+        ctx.fillStyle = i % 2 === 0 ? '#a3e635' : '#4ade80';
+        ctx.beginPath();
+        ctx.ellipse(px, py, 11, 5, a, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (let i = 0; i < 2; i++) {
+        drawBolt(ctx, f.x + d * (30 + i * 40), f.y - 140 - i * 20, 48, '#d9f99d');
+      }
+    } else if (f.id === 'jaka') {
+      // Badai Petir: a storm of blue lightning bolts around the fighter.
+      for (let i = 0; i < 4; i++) {
+        const bx = f.x + d * (20 + i * 34) - 40;
+        const by = f.y - 170 + (i % 2) * 46;
+        drawBolt(ctx, bx, by, 52, i % 2 === 0 ? f.superColor : '#ffffff');
       }
     }
   }
@@ -692,6 +801,24 @@ export function drawFighter(ctx, f, frame) {
       ctx.globalAlpha = 1;
     }
   }
+}
+
+// v10: a jagged lightning bolt — a zigzag polyline of fixed length,
+// drawn downward from (x, y). Used by Jaka's lightning specials and super.
+function drawBolt(ctx, x, y, len, color) {
+  ctx.strokeStyle = color;
+  ctx.globalAlpha = 0.9;
+  ctx.lineWidth = 4;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  const segs = 4;
+  for (let i = 1; i <= segs; i++) {
+    const jx = x + (i % 2 === 0 ? -9 : 9) * (i === segs ? 0.4 : 1);
+    ctx.lineTo(jx, y + (len * i) / segs);
+  }
+  ctx.stroke();
+  ctx.globalAlpha = 1;
 }
 
 function drawFlames(ctx, f, frame) {

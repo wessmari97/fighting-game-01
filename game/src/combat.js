@@ -140,8 +140,10 @@ function resolveAttack(att, def, game) {
   def.crouching = false;
   def.vx = att.dir * atk.kb;
   def.x += def.vx;
-  const big = att.attack === 'special' || att.attack === 'special2';
+  const big = att.attack === 'special' || att.attack === 'special2' || att.attack === 'super';
   spawnSparks(game, hitX, hitY, big ? 28 : 16, big);
+  // v10: a super lands with an even bigger burst on top of the normal one.
+  if (att.attack === 'super') spawnSparks(game, hitX, hitY, 20, true);
   spawnRing(game, hitX, hitY, big);
   spawnDamageNumber(game, hitX, hitY - 34, totalDmg, big);
   // v8: a throw announces itself, and a special landing fires the crowd up.
@@ -150,9 +152,14 @@ function resolveAttack(att, def, game) {
   if (att.attack === 'special2') {
     spawnFloatText(game, hitX, hitY - 60, `${att.special2Name.toUpperCase()}!`, att.special2Color);
   }
-  if (big && game.crowdExcite !== undefined) game.crowdExcite = Math.max(game.crowdExcite, 30);
-  // Impact flash: full-screen wash, stronger on specials.
-  game.flash = Math.max(game.flash || 0, big ? 0.35 : 0.12);
+  // v10: the super announces its own name in its own colour, and the
+  // crowd erupts — this is the biggest moment in the match.
+  if (att.attack === 'super') {
+    spawnFloatText(game, hitX, hitY - 60, `${att.superName.toUpperCase()}!`, att.superColor);
+  }
+  if (big && game.crowdExcite !== undefined) game.crowdExcite = Math.max(game.crowdExcite, att.attack === 'super' ? 90 : 30);
+  // Impact flash: full-screen wash, stronger on specials, strongest on a super.
+  game.flash = Math.max(game.flash || 0, att.attack === 'super' ? 0.5 : big ? 0.35 : 0.12);
   game.hitstop = Math.max(game.hitstop, atk.hitstop);
   game.shake = Math.max(game.shake, atk.shake);
   if (game.sfx) {

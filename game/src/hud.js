@@ -44,10 +44,11 @@ export function drawHUD(ctx, game) {
   bar(ctx, 108, by, bw, bh, p1.hp / 100, '#7ac74f', p1.dispHp / 100, false);
   bar(ctx, CFG.W - 108 - bw, by, bw, bh, p2.hp / 100, '#7ac74f', p2.dispHp / 100, true);
 
-  // Round pips (best of 3 — or arcade bout progress, 3 pips).
+  // Round pips (best of 3 — or arcade bout progress, or survival streak).
   const isArcade = game.mode === 'arcade' && game.arcade;
-  const nPips = isArcade ? game.arcade.total : CFG.ROUNDS_TO_WIN;
-  const p1Pips = isArcade ? game.arcade.idx : p1.wins;
+  const isSurvival = game.mode === 'survival' && game.survival;
+  const nPips = isArcade ? game.arcade.total : isSurvival ? 5 : CFG.ROUNDS_TO_WIN;
+  const p1Pips = isArcade ? game.arcade.idx : isSurvival ? Math.min(5, game.survival.streak) : p1.wins;
   for (let i = 0; i < nPips; i++) {
     ctx.fillStyle = i < p1Pips ? '#ffd23e' : 'rgba(255,255,255,0.25)';
     ctx.beginPath();
@@ -84,34 +85,41 @@ export function drawHUD(ctx, game) {
   ctx.textAlign = 'right';
   ctx.fillText(p2.meter >= CFG.METER_MAX ? `${p2.specialName.toUpperCase()} — SIAP! (,)` : 'SPECIAL', CFG.W - 108, 92);
   // v9: second-special hint under the meter when it is full (crouch + J / ,).
+  // v10: the super hint rides on the same line (jump + J / , at full meter).
   if (p1.meter >= CFG.METER_MAX) {
     ctx.fillStyle = p1.special2Color;
     ctx.textAlign = 'left';
-    ctx.fillText(`${p1.special2Name.toUpperCase()} — SIAP! (S+J)`, 108, 108);
+    ctx.fillText(`${p1.special2Name.toUpperCase()} — SIAP! (S+J) · ${p1.superName.toUpperCase()} — SIAP! (lompat+J)`, 108, 108);
   }
   if (p2.meter >= CFG.METER_MAX) {
     ctx.fillStyle = p2.special2Color;
     ctx.textAlign = 'right';
-    ctx.fillText(`${p2.special2Name.toUpperCase()} — SIAP! (↓+,)`, CFG.W - 108, 108);
+    ctx.fillText(`${p2.special2Name.toUpperCase()} — SIAP! (↓+,) · ${p2.superName.toUpperCase()} — SIAP! (lompat+,)`, CFG.W - 108, 108);
   }
 
-  // Round label (+ match point callout, v6) — or the arcade ladder position.
+  // Round label (+ match point callout, v6) — or the arcade ladder position,
+  // or the survival streak.
   ctx.font = 'bold 15px Arial, sans-serif';
   ctx.textAlign = 'center';
   if (isArcade) {
     ctx.fillStyle = '#ffd23e';
     ctx.fillText(`ARCADE ${game.arcade.idx + 1}/${game.arcade.total} · LAWAN ${game.fighters[1].name}`, CFG.W / 2, 104);
+  } else if (isSurvival) {
+    ctx.fillStyle = '#ffd23e';
+    ctx.fillText(`SURVIVAL · STREAK ${game.survival.streak} · LAWAN ${game.fighters[1].name}`, CFG.W / 2, 104);
   } else {
     const mp = p1.wins === CFG.ROUNDS_TO_WIN - 1 ? p1
       : p2.wins === CFG.ROUNDS_TO_WIN - 1 ? p2 : null;
     ctx.fillStyle = mp ? '#ffd23e' : 'rgba(255,255,255,0.85)';
     ctx.fillText(mp ? `RONDE ${game.round} · MATCH POINT — ${mp.name}` : `RONDE ${game.round}`, CFG.W / 2, 104);
   }
-  // v9: CPU difficulty label in CPU and arcade modes.
-  if (game.mode === 'cpu' || isArcade) {
+  // v9: CPU difficulty label in CPU and arcade modes (v10: survival too,
+  // where the difficulty ramps with the streak).
+  if (game.mode === 'cpu' || isArcade || isSurvival) {
+    const diff = isSurvival ? game.survival.difficulty : game.difficulty;
     ctx.fillStyle = 'rgba(255,255,255,0.65)';
     ctx.font = 'bold 13px Arial, sans-serif';
-    ctx.fillText(`CPU: ${game.difficulty.toUpperCase()}`, CFG.W / 2, 122);
+    ctx.fillText(`CPU: ${diff.toUpperCase()}`, CFG.W / 2, 122);
   }
 
   // v7 combo counter: chained hits by one fighter, big under the timer.
@@ -288,30 +296,31 @@ export function drawTitle(ctx, game) {
   ctx.shadowBlur = 0;
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 26px Arial, sans-serif';
-  ctx.fillText('Duel pencak silat di gang pasar malam — dua pemain, satu layar', CFG.W / 2, 196);
+  ctx.fillText('Duel pencak silat — dua pemain, satu layar · best of 3, 60 detik per ronde', CFG.W / 2, 196);
   ctx.fillStyle = '#ffb08a';
   ctx.font = 'bold 22px Arial, sans-serif';
-  ctx.fillText('BARA (Harimau) · BAYU (Merpati) · SRIKANDI (Kipas) · GARUDA (Garuda) · DEWI (Pencak) — best of 3, 60 detik per ronde', CFG.W / 2, 232);
+  ctx.fillText('BARA (Harimau) · BAYU (Merpati) · SRIKANDI (Kipas) · GARUDA (Garuda) · DEWI (Pencak) · JAKA (Kilatan)', CFG.W / 2, 232);
 
   // Controls panel.
   ctx.fillStyle = 'rgba(0,0,0,0.55)';
-  ctx.fillRect(290, 268, 700, 172);
+  ctx.fillRect(290, 268, 700, 200);
   ctx.strokeStyle = 'rgba(255,210,62,0.6)';
   ctx.lineWidth = 2;
-  ctx.strokeRect(290, 268, 700, 172);
+  ctx.strokeRect(290, 268, 700, 200);
   ctx.fillStyle = '#ffffff';
   ctx.font = '18px Arial, sans-serif';
   ctx.textAlign = 'left';
   ctx.fillText(`Pemain 1 — ${game.fighters[0].name}:  A/D gerak · W lompat · S jongkok`, 320, 300);
-  ctx.fillText('                        F pukul · G tendang · H tahan · J jurus', 320, 328);
-  ctx.fillText(`Pemain 2 — ${game.fighters[1].name}:  ←/→ gerak · ↑ lompat · ↓ jongkok`, 320, 360);
-  ctx.fillText('                        K pukul · L tendang · . tahan · , jurus', 320, 388);
+  ctx.fillText('                        F pukul · G tendang · H tahan · J jurus', 320, 326);
+  ctx.fillText(`Pemain 2 — ${game.fighters[1].name}:  ←/→ gerak · ↑ lompat · ↓ jongkok`, 320, 352);
+  ctx.fillText('                        K pukul · L tendang · . tahan · , jurus', 320, 378);
   ctx.fillStyle = '#ffd23e';
-  ctx.fillText('Baru: lompat+F/G udara · H pas = parry · S+F dekat = lemparan · S+J jurus ke-2', 320, 416);
+  ctx.fillText('Baru: lompat+F/G udara · H pas = parry · S+F dekat = lemparan · S+J jurus ke-2', 320, 404);
+  ctx.fillText('SUPER: lompat+J saat meter penuh · SURVIVAL: tekan V — lawan CPU beruntun', 320, 430);
   ctx.fillStyle = '#ffffff';
   ctx.font = '18px Arial, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('P jeda · R ulang · M bisu', CFG.W / 2, 448);
+  ctx.fillText('P jeda · R ulang · M bisu', CFG.W / 2, 456);
 
   // Mode buttons (clickable; also Enter / C / A).
   drawButton(ctx, game.buttons.twoP);
@@ -319,16 +328,16 @@ export function drawTitle(ctx, game) {
   drawButton(ctx, game.buttons.arcade);
 
   // v6 fighter select: two rows of portraits (P1 row, P2 row), clickable
-  // or with keys 1/2/3/4/5 (P1) and 7/8/9/0/- (P2).
-  const selIds = ['bara', 'bayu', 'srikandi', 'garuda', 'dewi'];
-  const selKeys = { p1: ['1', '2', '3', '4', '5'], p2: ['7', '8', '9', '0', '-'] };
+  // or with keys 1/2/3/4/5/6 (P1) and 7/8/9/0/-/ = (P2).
+  const selIds = ['bara', 'bayu', 'srikandi', 'garuda', 'dewi', 'jaka'];
+  const selKeys = { p1: ['1', '2', '3', '4', '5', '6'], p2: ['7', '8', '9', '0', '-', '='] };
   for (const slot of ['p1', 'p2']) {
     ctx.textAlign = 'right';
     ctx.font = 'bold 16px Arial, sans-serif';
     ctx.fillStyle = '#ffd23e';
     const ly = slot === 'p1' ? 616 : 672;
-    ctx.fillText(slot === 'p1' ? 'P1 (1/2/3/4/5):' : 'P2 (7/8/9/0/-):', 460, ly);
-    for (let i = 0; i < 5; i++) {
+    ctx.fillText(slot === 'p1' ? 'P1 (1/2/3/4/5/6):' : 'P2 (7/8/9/0/-/ =):', 460, ly);
+    for (let i = 0; i < 6; i++) {
       const id = selIds[i];
       const b = game.buttons[`sel${slot === 'p1' ? 'P1' : 'P2'}${id}`];
       drawPortrait(ctx, FIGHTERS[id], b.x, b.y, 46, slot === 'p2');
@@ -347,17 +356,18 @@ export function drawTitle(ctx, game) {
   }
 
   // Best record.
-  const rec = game.record || { bara: 0, bayu: 0, srikandi: 0, garuda: 0, dewi: 0 };
+  const rec = game.record || { bara: 0, bayu: 0, srikandi: 0, garuda: 0, dewi: 0, jaka: 0 };
   ctx.fillStyle = 'rgba(255,255,255,0.8)';
   ctx.font = '16px Arial, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(`Rekor kemenangan — BARA ${rec.bara || 0} · BAYU ${rec.bayu || 0} · SRIKANDI ${rec.srikandi || 0} · GARUDA ${rec.garuda || 0} · DEWI ${rec.dewi || 0}`, CFG.W / 2, 712);
-  // v8 arena: current stage + how to switch it (4 arenas now), plus the
-  // v9 CPU difficulty (D cycles it on the title screen).
-  const stageName = { ring: 'RING', pasar: 'PASAR MALAM', pantai: 'PANTAI', candi: 'CANDI' }[game.stage] || 'RING';
+  ctx.fillText(`Rekor kemenangan — BARA ${rec.bara || 0} · BAYU ${rec.bayu || 0} · SRIKANDI ${rec.srikandi || 0} · GARUDA ${rec.garuda || 0} · DEWI ${rec.dewi || 0} · JAKA ${rec.jaka || 0}`, CFG.W / 2, 712);
+  // v8 arena: current stage + how to switch it (5 arenas now), plus the
+  // v9 CPU difficulty (D cycles it on the title screen) and the v10
+  // survival mode (V starts it).
+  const stageName = { ring: 'RING', pasar: 'PASAR MALAM', pantai: 'PANTAI', candi: 'CANDI', hutan: 'HUTAN' }[game.stage] || 'RING';
   ctx.fillStyle = game.stage === 'ring' ? 'rgba(255,255,255,0.8)' : '#ffd23e';
   ctx.font = 'bold 16px Arial, sans-serif';
-  ctx.fillText(`Arena: ${stageName} — tekan T untuk ganti (RING / PASAR MALAM / PANTAI / CANDI) · CPU: ${game.difficulty.toUpperCase()} — tekan D untuk ganti`, CFG.W / 2, 474);
+  ctx.fillText(`Arena: ${stageName} — T untuk ganti · CPU: ${game.difficulty.toUpperCase()} — D untuk ganti · SURVIVAL: tekan V`, CFG.W / 2, 474);
 }
 
 function drawButton(ctx, b) {

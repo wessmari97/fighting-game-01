@@ -13,9 +13,9 @@ Two fighters meet in a boxing ring under the arena lights: **Bara** (Harimau/tig
 fast punches, short reach) versus **Bayu** (Merpati/dove style — long kicks,
 longer reach). Best of 3 rounds, 60 seconds per round. Canvas 2D, vanilla
 JavaScript, no libraries, no network, all art and sounds drawn and synthesized
-in code. Four fighters now (Bara, Bayu, **Srikandi** and **Garuda**), and a
-second arena — **Pasar Malam**, a night-market street fight under string
-lights — picked on the title screen with T or with `?stage=pasar`.
+in code. Six fighters now (Bara, Bayu, **Srikandi**, **Garuda**, **Dewi** and
+**Jaka**), and five arenas — ring, **Pasar Malam**, **Pantai**, **Candi** and
+**Hutan** — picked on the title screen with T or with `?stage=`.
 
 ## How to play
 
@@ -31,10 +31,13 @@ the local address). No build step, no install.
 | Kick | G | L |
 | Block | H | . |
 | Special (meter full) | J | , |
+| Super (meter full, in the air) | W + J | ↑ + , |
 
 P pause · R instant restart/rematch · M mute. Mouse-clickable menu buttons.
-Modes: **2 players** on one keyboard, or **vs CPU** (press C on the title
-screen) so one person can play and demo the game.
+Modes: **2 players** on one keyboard, **vs CPU** (press C on the title
+screen) so one person can play and demo the game, **Arcade** (press A — a
+ladder of CPU bouts), and **Survival** (press V — endless CPU bouts, the
+streak counts the wins, only 70 health carries over between bouts).
 
 ## Mechanics
 
@@ -47,6 +50,12 @@ screen) so one person can play and demo the game.
   Sabit* (spinning crescent kick), Srikandi's *Sabetan Kipas Emas* (golden
   fan sweep) or Garuda's *Sayap Garuda* (golden wing rush) — big hit spark
   and screen shake.
+- **Super move (v10):** jump and press special at full meter — the biggest
+  hit in the game (34 damage, huge range, a `SUPER!` callout in the
+  fighter's own colour, a gold shockwave ring and a full-screen flash):
+  Bara's *Api Neraka*, Bayu's *Badai Langit*, Srikandi's *Kipas Emas
+  Raksasa*, Garuda's *Sayap Langit*, Dewi's *Pusaran Kilat* and Jaka's
+  *Badai Petir*. The CPU fires it too when it jumps in with a full meter.
 - Hit-stop freezes the action for a few frames on contact; hit sparks,
   KO slow-mo and a "K.O.!" banner; round ends on KO or timeout (higher health
   wins); best record per fighter is kept in localStorage.
@@ -217,22 +226,25 @@ moves and the `main.ts` run fix are unchanged.
   posts, canvas floor, SILAT STREET apron), Pasar Malam (string lights,
   food stalls, lanterns, stone floor, PASAR MALAM apron), Pantai
   (sunset sky, glittering sea, perahu, palm tree, beach umbrella, warm
-  sand, PANTAI apron) and Candi (dawn sky, split gate, mountain, mist,
-  statue, torches, stone steps, mossy stone floor, CANDI apron), seeded
-  and deterministic; the crowd jumps when excited (a special, a KO).
+  sand, PANTAI apron), Candi (dawn sky, split gate, mountain, mist,
+  statue, torches, stone steps, mossy stone floor, CANDI apron) and Hutan
+  (jungle canopy, sun rays, tall trees with vines, ferns, forest floor,
+  HUTAN apron), seeded and deterministic; the crowd jumps when excited
+  (a special, a KO).
 - `game/src/combat.js` — hit resolution, meter, hit-stop, sparks, KO,
-  parry and throw resolution.
+  parry and throw resolution, super-move callouts and crowd eruptions.
 - `game/src/fx.js` — v2 visual effects: damage numbers, dust, impact rings,
-  floating callout words (`PARRY!`, `LEMPAR!`).
+  floating callout words (`PARRY!`, `LEMPAR!`, `SUPER!`).
 - `game/src/render.js` — procedural anime fighter drawing (big eyes, spiky
   hair, cel outlines, slim limbs, anger mark, speed lines), dynamic shadows,
-  rim-light, effects, second-special effects and victory poses.
+  rim-light, effects, second-special and super-move effects and victory poses.
 - `game/src/hud.js` — health bars, fighter portraits, timer, round pips,
-  meters, banners, D-pad and action-button hints, second-special hints and
-  the CPU difficulty label.
+  meters, banners, D-pad and action-button hints, second-special and super
+  hints, the CPU difficulty label, arcade and survival labels.
 - `game/src/audio.js` — synthesized WebAudio sounds, no audio files.
 - `game/src/shots.js` — deterministic screenshot poses (`?shot=1..4`).
-- `game/src/main.js` — game loop and state machine.
+- `game/src/main.js` — game loop and state machine (2P, VS CPU, arcade,
+  survival).
 - `main.ts` — copies `game/` + `screenshots/` to the output directory and
   writes `dossier.json` via `vendor/makefun-game.ts`.
 
@@ -240,17 +252,18 @@ moves and the `main.ts` run fix are unchanged.
 
 Rendered from the game's own code with Playwright (1280×720 JPEG):
 
-1. `1-muscle.jpg` — Dewi vs Garuda in guard stance on the Candi arena:
-   slim cel-shaded anime bodies, big eyes, Dewi's green top, blue shorts,
-   green gloves and bun, Garuda's gold wing crest, the dawn sky, the split
-   gate, torches, statue, mist and crowd on stone steps behind them.
+1. `1-muscle.jpg` — Jaka vs Garuda in guard stance on the Hutan arena:
+   slim cel-shaded anime bodies, big eyes, Jaka's blue gloves and
+   white-blue shorts, Garuda's gold wing crest, the jungle canopy, sun
+   rays, vines and ferns behind them.
 2. `2-punch.jpg` — a diving air kick connects on the Pasar Malam arena:
    Bara airborne in a kick pose, speed lines, impact flash, spark burst,
    impact ring, floating damage number, screen shake, string lights and
    food stalls behind them.
-3. `3-special.jpg` — Bara's tiger rush on the Pantai arena: motion-trail
-   ghosts, big spark burst, impact ring, big damage number, heavy screen
-   shake, the setting sun and the sea behind them.
+3. `3-special.jpg` — Bara's Api Neraka super on the Pantai arena: motion-trail
+   ghosts, huge spark burst, impact ring, big damage number (34), a
+   `SUPER!` callout, heavy screen shake, the setting sun and the sea
+   behind them.
 4. `4-ko.jpg` — the KO moment: "K.O.!" banner, slow-mo zoom on the downed
    fighter, dust settling around him, the winner in a victory pose with
    both fists raised, gold stars orbiting and a glow ring under his feet.
@@ -263,7 +276,7 @@ locally, serve `game/` with any static server (for example
 
 Deterministic screenshots (`?shot=1..4`) and the Playwright gameplay tests
 live in the workspace as `fighting-shots.mjs` and `fighting-tests.mjs`; both
-serve `game/` on a local port and drive the real keyboard. All 99 gameplay
+serve `game/` on a local port and drive the real keyboard. All 117 gameplay
 tests pass with zero JavaScript errors (19 from v1 plus 5 v2 effect checks:
 shadow scale, landing dust, damage numbers, motion trail, KO zoom — plus 6
 v3 muscle checks that sample the canvas for chest skin, glove and shorts
@@ -282,8 +295,42 @@ renders, the Candi arena URL and renders, the CPU difficulty hook and its
 aggression ordering (easy 238 < normal 477 < hard 543 attack frames of 600),
 Bara's second special firing and dealing 26 damage, Bayu's second special
 firing, and the victory pose raising both fists, plus one extra T-cycle
-check for the fourth arena), and `main.ts` run twice produces a
-byte-identical `dossier.json`.
+check for the fourth arena, plus 18 v10 checks for Jaka's hook, key-6 and
+URL picks and his renders, the Hutan arena URL and renders, the T-cycle's
+fifth arena, the super firing while airborne at full meter and dealing 34
+damage with a SUPER! callout, Jaka's second special firing and dealing 26
+damage, and the survival mode starting, raising the streak after a win,
+ending the run on a loss, and starting from the title screen with V), and
+`main.ts` run twice produces a byte-identical `dossier.json`.
+
+## v10 sixth fighter, super move, Hutan, survival mode (new)
+
+**Jaka** joins the roster: a fast male anime fighter in a blue-and-white
+kit (Kilatan/lightning style, white-blue shorts, blue gloves, blue
+headband), with his own specials — **Tendangan Petir**, a lightning kick
+with blue bolts crackling around it, and **Pukulan Kilat**, a lightning
+punch. Pick him on the title screen (click a portrait, or keys 1/2/3/4/5/6
+for P1 and 7/8/9/0/-/ = for P2) or with `?p1=&p2=` in the URL. **Super
+moves**: jump and press special at full meter to unleash the biggest hit in
+the game (34 damage, 190 range) — Bara *Api Neraka*, Bayu *Badai Langit*,
+Srikandi *Kipas Emas Raksasa*, Garuda *Sayap Langit*, Dewi *Pusaran Kilat*
+and Jaka *Badai Petir* — each with its own effect (flame burst, storm
+arcs, giant fans, huge wings, lightning leaves, lightning storm), a gold
+shockwave ring, a `SUPER!` callout in the fighter's own colour, a
+full-screen flash and the crowd erupting; the CPU fires supers too when it
+jumps in with a full meter. A fifth arena, **Hutan**, joins the ring, Pasar
+Malam, Pantai and Candi: an Indonesian jungle clearing — dark canopy with
+sun rays cutting through, tall trees with swaying vines, ferns, the crowd
+on the forest floor, earth with moss and fallen leaves and a dark-green
+HUTAN apron — switch arenas on the title screen with T (ring / pasar malam
+/ pantai / candi / hutan) or with `?stage=hutan`; shot 1 now debuts Jaka
+on Hutan. **Survival mode** (key V on the title screen): endless CPU
+bouts, one round per bout — win to raise the streak and face the next
+fighter, lose and the run ends; only 70 health carries over between bouts
+and the CPU difficulty ramps with the streak (easy, then normal, then
+hard), with the streak and the opponent's name in the HUD. The arcade
+ladder is now **5 bouts** (all five fighters you did not pick). Ring, HUD,
+effects, the v9 moves and the `main.ts` run fix are unchanged.
 
 ## License
 

@@ -24,6 +24,8 @@ export const FIGHTERS = {
     specialColor: '#ff7a1a',
     special2Name: 'Uppercut Api',
     special2Color: '#ff5a2a',
+    superName: 'Api Neraka',
+    superColor: '#ff3d00',
   },
   bayu: {
     id: 'bayu',
@@ -44,6 +46,8 @@ export const FIGHTERS = {
     specialColor: '#7fe3ff',
     special2Name: 'Tendangan Putar Badai',
     special2Color: '#38bdf8',
+    superName: 'Badai Langit',
+    superColor: '#38bdf8',
   },
   // v6: third fighter. Srikandi (Kipas/fan style): quickest feet, lighter
   // hits, golden fan special. Female anime fighter — long ponytail, purple
@@ -67,6 +71,8 @@ export const FIGHTERS = {
     specialColor: '#ffd23e',
     special2Name: 'Kipas Ganda Emas',
     special2Color: '#fbbf24',
+    superName: 'Kipas Emas Raksasa',
+    superColor: '#f59e0b',
     female: true,
   },
   // v7: fourth fighter. Garuda (Garuda style): a proud aerial striker —
@@ -91,6 +97,8 @@ export const FIGHTERS = {
     specialColor: '#ffb800',
     special2Name: 'Sayap Badai',
     special2Color: '#f59e0b',
+    superName: 'Sayap Langit',
+    superColor: '#fbbf24',
   },
   // v9: fifth fighter. Dewi (Pencak style): the quickest fighter, a
   // lightning-fast green-and-blue kit, a hair bun instead of a ponytail,
@@ -115,8 +123,35 @@ export const FIGHTERS = {
     specialColor: '#34d399',
     special2Name: 'Pusaran Daun',
     special2Color: '#a3e635',
+    superName: 'Pusaran Kilat',
+    superColor: '#84cc16',
     female: true,
     hair: 'bun',
+  },
+  // v10: sixth fighter. Jaka (Kilatan/lightning style): a fast male anime
+  // fighter in a blue-and-white kit — white-blue shorts, blue gloves and
+  // a blue headband, lightning-fast kicks and his own lightning specials.
+  jaka: {
+    id: 'jaka',
+    name: 'JAKA',
+    style: 'Kilatan',
+    color: '#3b82f6', // blue headband / trim
+    dark: '#1e3a8a',
+    sash: '#3b82f6', // blue sash
+    skin: '#a9744f',
+    skinDark: '#8a5c38',
+    skinLight: '#c08a5e',
+    shorts: '#e2e8f0', // pale white-blue shorts
+    glove: '#3b82f6', // blue gloves
+    speed: 4.8,
+    punchDamage: 6,
+    kickDamage: 11,
+    specialName: 'Tendangan Petir',
+    specialColor: '#60a5fa',
+    special2Name: 'Pukulan Kilat',
+    special2Color: '#93c5fd',
+    superName: 'Badai Petir',
+    superColor: '#2563eb',
   },
 };
 
@@ -182,7 +217,7 @@ export function updateFighter(f, opp, ctl, game) {
   }
 
   // Face the opponent whenever free to act.
-  if (f.state !== 'punch' && f.state !== 'kick' && f.state !== 'special' && f.state !== 'special2' && f.state !== 'throw' && f.state !== 'hit') {
+  if (f.state !== 'punch' && f.state !== 'kick' && f.state !== 'special' && f.state !== 'special2' && f.state !== 'super' && f.state !== 'throw' && f.state !== 'hit') {
     f.dir = opp.x >= f.x ? 1 : -1;
   }
 
@@ -199,19 +234,19 @@ export function updateFighter(f, opp, ctl, game) {
     return;
   }
 
-  if (f.state === 'punch' || f.state === 'kick' || f.state === 'special' || f.state === 'special2' || f.state === 'throw') {
+  if (f.state === 'punch' || f.state === 'kick' || f.state === 'special' || f.state === 'special2' || f.state === 'super' || f.state === 'throw') {
     const atk = ATTACKS[f.attack];
     f.stateT += 1;
     // Specials lunge forward while active.
-    if ((f.attack === 'special' || f.attack === 'special2') && f.stateT >= atk.startup && f.stateT < atk.startup + atk.active) {
+    if ((f.attack === 'special' || f.attack === 'special2' || f.attack === 'super') && f.stateT >= atk.startup && f.stateT < atk.startup + atk.active) {
       f.x += f.dir * 8;
     }
     // Special start: dust kick + first motion-trail ghost.
-    if ((f.attack === 'special' || f.attack === 'special2') && f.stateT === atk.startup) {
+    if ((f.attack === 'special' || f.attack === 'special2' || f.attack === 'super') && f.stateT === atk.startup) {
       spawnDust(game, f.x, CFG.GROUND, 6);
     }
     // Motion trail: ghost snapshots every 2nd frame of the special's active window.
-    if ((f.attack === 'special' || f.attack === 'special2') && f.stateT >= atk.startup && f.stateT < atk.startup + atk.active && f.stateT % 2 === 0) {
+    if ((f.attack === 'special' || f.attack === 'special2' || f.attack === 'super') && f.stateT >= atk.startup && f.stateT < atk.startup + atk.active && f.stateT % 2 === 0) {
       game.trails.push({ ...f, life: 12, maxLife: 12 });
       if (game.trails.length > 14) game.trails.shift();
     }
@@ -258,12 +293,19 @@ export function updateFighter(f, opp, ctl, game) {
       startAttack(f, 'special');
       if (game.sfx) game.sfx.special();
     }
+  } else if (!f.grounded && ctl.special && f.meter >= CFG.METER_MAX) {
+    // v10: super move — jump + special at full meter. The biggest hit in
+    // the game: a lunging strike with a huge damage number and a SUPER!
+    // callout. The meter empties, like the other specials.
+    f.meter = 0;
+    startAttack(f, 'super');
+    if (game.sfx) game.sfx.special();
   } else if (!f.grounded && (ctl.punch || ctl.kick)) {
     // v8: distinct air attacks — a quick air jab and a diving kick.
     startAirAttack(f, ctl.punch ? 'airpunch' : 'airkick');
   }
 
-  if (f.state !== 'punch' && f.state !== 'kick' && f.state !== 'special' && f.state !== 'special2' && f.state !== 'throw') {
+  if (f.state !== 'punch' && f.state !== 'kick' && f.state !== 'special' && f.state !== 'special2' && f.state !== 'super' && f.state !== 'throw') {
     if (!f.grounded) {
       f.state = 'jump';
     } else if (f.blocking) {
@@ -350,21 +392,23 @@ export function detRand(frame, salt) {
 // Normal plays as before, Hard blocks more, strikes more often and uses
 // both specials. The params are thresholds on detRand, so the brain stays
 // fully deterministic at every difficulty.
+// v10: `super` is the chance an airborne CPU with a full meter fires its
+// super move instead of an air kick.
 const CPU_LEVELS = {
   easy: {
     block: 0.25, jumpIn: 0.006, approachKick: 0.03, airKick: 0.2,
     punch: 0.18, kick: 0.28, throw: 0.32, crouch: 0.4,
-    special: 0.25, special2: 0.12, hesitate: 0.25,
+    special: 0.25, special2: 0.12, super: 0.2, hesitate: 0.25,
   },
   normal: {
     block: 0.45, jumpIn: 0.012, approachKick: 0.06, airKick: 0.35,
     punch: 0.28, kick: 0.42, throw: 0.5, crouch: 0.55,
-    special: 0.5, special2: 0.25, hesitate: 0,
+    special: 0.5, special2: 0.25, super: 0.35, hesitate: 0,
   },
   hard: {
     block: 0.6, jumpIn: 0.02, approachKick: 0.1, airKick: 0.5,
     punch: 0.34, kick: 0.5, throw: 0.58, crouch: 0.62,
-    special: 0.7, special2: 0.4, hesitate: 0,
+    special: 0.7, special2: 0.4, super: 0.5, hesitate: 0,
   },
 };
 
@@ -375,13 +419,19 @@ export function cpuControl(f, opp, frame, difficulty) {
   const p = CPU_LEVELS[difficulty] || CPU_LEVELS.normal;
   const dist = Math.abs(opp.x - f.x);
   const ctl = { move: 0, jump: false, crouch: false, block: false, punch: false, kick: false, special: false };
-  const oppAttacking = opp.state === 'punch' || opp.state === 'kick' || opp.state === 'special' || opp.state === 'special2';
+  const oppAttacking = opp.state === 'punch' || opp.state === 'kick' || opp.state === 'special' || opp.state === 'special2' || opp.state === 'super';
   if (f.state === 'hit' || f.state === 'ko') return ctl;
   // Easy hesitates: a quarter of its frames it does nothing at all.
   if (p.hesitate > 0 && detRand(frame, 199) < p.hesitate) return ctl;
   // Block a likely incoming hit.
   if (oppAttacking && dist < 200 && detRand(frame, 11) < p.block) {
     ctl.block = true;
+    return ctl;
+  }
+  // v10: super move while airborne with a full meter — before the air
+  // kick, so a CPU that jumps in with meter ready can unleash it.
+  if (!f.grounded && f.meter >= CFG.METER_MAX && detRand(frame, 211) < p.super) {
+    ctl.special = true;
     return ctl;
   }
   // v8: diving kick while airborne and close to the foe.

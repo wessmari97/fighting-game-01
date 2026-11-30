@@ -2,7 +2,7 @@
 // Sets the game state directly; the loop then renders it frozen.
 import { CFG } from './config.js';
 import { spawnSparks, updateSparks } from './combat.js';
-import { spawnDamageNumber, spawnDust, spawnRing, updateFx } from './fx.js';
+import { spawnDamageNumber, spawnDust, spawnFloatText, spawnRing, updateFx } from './fx.js';
 
 export function setupShot(game, n) {
   const [p1, p2] = game.fighters;
@@ -61,18 +61,19 @@ export function setupShot(game, n) {
     game.shakeX = 3;
     game.shakeY = -2;
   } else if (n === 3) {
-    // Special: Bara's tiger rush with motion-trail ghosts, big spark burst,
-    // impact ring, big damage number, heavy screen shake.
-    // v8: this shot is on the Pantai arena (sunset beach, perahu, palm).
+    // v10 super: Bara's Api Neraka super with motion-trail ghosts, a huge
+    // spark burst, impact ring, big damage number, heavy screen shake and
+    // a SUPER! callout. Still on the Pantai arena (sunset beach, perahu,
+    // palm), so the v8 arena checks keep passing.
     game.stage = 'pantai';
     game.phase = 'fight';
     game.round = 2;
     game.timerFrames = 24 * 60;
     p1.x = 560; p1.y = CFG.GROUND; p1.dir = 1;
-    p1.state = 'special'; p1.stateT = 14; p1.attack = 'special'; p1.hasHit = true;
+    p1.state = 'super'; p1.stateT = 16; p1.attack = 'super'; p1.hasHit = true;
     p1.hp = 74; p1.dispHp = 74; p1.meter = 0;
     p2.x = 720; p2.y = CFG.GROUND; p2.dir = -1;
-    p2.state = 'hit'; p2.stateT = 4; p2.hitstun = 24; p2.flash = 6; p2.vx = 6;
+    p2.state = 'hit'; p2.stateT = 4; p2.hitstun = 32; p2.flash = 6; p2.vx = 6;
     p2.hp = 30; p2.dispHp = 52; p2.meter = 88;
     p1.wins = 1; p2.wins = 0;
     // Motion-trail ghosts trailing behind the lunge.
@@ -82,11 +83,12 @@ export function setupShot(game, n) {
     spawnSparks(game, 690, CFG.GROUND - 108, 28, true);
     for (let i = 0; i < 5; i++) updateSparks(game);
     spawnRing(game, 690, CFG.GROUND - 108, true);
-    spawnDamageNumber(game, 690, CFG.GROUND - 185, 22, true);
-    game.flash = 0.3;
-    game.shake = 14;
-    game.shakeX = 10;
-    game.shakeY = -6;
+    spawnDamageNumber(game, 690, CFG.GROUND - 185, 34, true);
+    spawnFloatText(game, 690, CFG.GROUND - 240, 'API NERAKA!', '#ff3d00');
+    game.flash = 0.4;
+    game.shake = 20;
+    game.shakeX = 12;
+    game.shakeY = -8;
   } else {
     // KO: Bayu down, K.O.! banner, KO slow-mo zoom on the downed fighter.
     game.phase = 'roundEnd';
