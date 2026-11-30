@@ -63,6 +63,27 @@ export const FIGHTERS = {
     specialColor: '#ffd23e',
     female: true,
   },
+  // v7: fourth fighter. Garuda (Garuda style): a proud aerial striker —
+  // strong kicks, a leaping special, gold-and-red kit with a wing crest.
+  // Male anime fighter, gold headband, red sash, gold gloves.
+  garuda: {
+    id: 'garuda',
+    name: 'GARUDA',
+    style: 'Garuda',
+    color: '#ffb800', // gold headband / trim
+    dark: '#7f1d1d',
+    sash: '#dc2626', // red sash
+    skin: '#9c6b42',
+    skinDark: '#7a4e2c',
+    skinLight: '#c08a5e',
+    shorts: '#b91c1c', // red shorts
+    glove: '#ffb800', // gold gloves
+    speed: 4.2,
+    punchDamage: 7,
+    kickDamage: 11,
+    specialName: 'Sayap Garuda',
+    specialColor: '#ffb800',
+  },
 };
 
 export function makeFighter(def, x, dir) {

@@ -406,6 +406,36 @@ export function drawFighter(ctx, f, frame) {
     }
   }
 
+  // Garuda special: golden wings spread behind the strike, feathers
+  // scattering — Sayap Garuda, a leaping wing rush.
+  if (f.state === 'special' && f.id === 'garuda' && atk) {
+    // Two wing arcs sweeping up and back from the shoulders.
+    ctx.strokeStyle = f.specialColor;
+    ctx.globalAlpha = 0.85;
+    ctx.lineWidth = 6;
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.arc(sh.x - d * side * 10, sh.y + 10, 74, side > 0 ? -2.2 : -0.9, side > 0 ? -0.6 : 0.9);
+      ctx.stroke();
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(sh.x - d * side * 10, sh.y + 10, 52, side > 0 ? -2.2 : -0.9, side > 0 ? -0.6 : 0.9);
+      ctx.stroke();
+      ctx.lineWidth = 6;
+    }
+    ctx.globalAlpha = 1;
+    // Gold feathers orbiting the fighter, deterministic from the frame.
+    for (let i = 0; i < 7; i++) {
+      const a = frame * 0.14 + (i * Math.PI * 2) / 7;
+      const px = f.x + Math.cos(a) * 96;
+      const py = f.y - 100 + Math.sin(a) * 60;
+      ctx.fillStyle = i % 2 === 0 ? '#ffb800' : '#ffe98a';
+      ctx.beginPath();
+      ctx.ellipse(px, py, 10, 4, a, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
   // --- Head: anime style (wibu) — big eyes, spiky hair, headband ---
   const hx2 = shX + lean * 0.4;
   // Face.
@@ -449,6 +479,15 @@ export function drawFighter(ctx, f, frame) {
       ctx.closePath();
     }
     ctx.fill();
+    if (f.id === 'garuda') {
+      // Gold wing crest: three feathers fanning up from the headband.
+      ctx.fillStyle = f.specialColor;
+      ctx.beginPath();
+      ctx.moveTo(hx2 - 10, headY - 14); ctx.lineTo(hx2 - 16, headY - 34); ctx.lineTo(hx2 - 2, headY - 18); ctx.closePath();
+      ctx.moveTo(hx2 - 2, headY - 18); ctx.lineTo(hx2, headY - 40); ctx.lineTo(hx2 + 6, headY - 18); ctx.closePath();
+      ctx.moveTo(hx2 + 6, headY - 18); ctx.lineTo(hx2 + 16, headY - 32); ctx.lineTo(hx2 + 12, headY - 12); ctx.closePath();
+      ctx.fill();
+    }
   }
   // Headband with fluttering tails.
   ctx.fillStyle = f.color;

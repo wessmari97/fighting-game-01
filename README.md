@@ -13,7 +13,9 @@ Two fighters meet in a boxing ring under the arena lights: **Bara** (Harimau/tig
 fast punches, short reach) versus **Bayu** (Merpati/dove style — long kicks,
 longer reach). Best of 3 rounds, 60 seconds per round. Canvas 2D, vanilla
 JavaScript, no libraries, no network, all art and sounds drawn and synthesized
-in code.
+in code. Four fighters now (Bara, Bayu, **Srikandi** and **Garuda**), and a
+second arena — **Pasar Malam**, a night-market street fight under string
+lights — picked on the title screen with T or with `?stage=pasar`.
 
 ## How to play
 
@@ -41,11 +43,17 @@ screen) so one person can play and demo the game.
   guard pose, shield flash and clang.
 - Jump, crouch (crouching punch/kick), walk forward/back.
 - Special meter builds on landing hits and taking hits. At full meter:
-  Bara's *Terjangan Harimau* (flaming tiger rush) or Bayu's *Tendangan Bulan
-  Sabit* (spinning crescent kick) — big hit spark and screen shake.
+  Bara's *Terjangan Harimau* (flaming tiger rush), Bayu's *Tendangan Bulan
+  Sabit* (spinning crescent kick), Srikandi's *Sabetan Kipas Emas* (golden
+  fan sweep) or Garuda's *Sayap Garuda* (golden wing rush) — big hit spark
+  and screen shake.
 - Hit-stop freezes the action for a few frames on contact; hit sparks,
   KO slow-mo and a "K.O.!" banner; round ends on KO or timeout (higher health
   wins); best record per fighter is kept in localStorage.
+- **Combo counter (v7):** chained unblocked hits by one fighter build a
+  combo (`2 HITS!`, `3 HITS!` … under the timer); from the 3rd hit on each
+  hit deals bonus damage (+1 per hit past 2, capped at +3). A blocked hit
+  breaks the combo, and it clears if no hit lands for ~1.5 seconds.
 - Inputs are buffered for a few frames, so moves come out when pressed.
 
 ## v2 visual effects (new)
@@ -125,14 +133,32 @@ decision comes from a hash of the frame number, so the same game state at
 the same frame always plays the same. Ring, HUD, effects, the v5 anime
 bodies and the `main.ts` run fix are unchanged.
 
+## v7 fourth fighter, Pasar Malam, combo counter (new)
+
+**Garuda** joins the roster: a male anime fighter in gold and red (Garuda
+style, wing crest on the headband, gold gloves), strong kicks and his own
+special — **Sayap Garuda**, a golden wing rush with spreading wing arcs and
+scattering feathers. Pick him on the title screen (click a portrait, or keys
+1/2/3/4 for P1 and 7/8/9/0 for P2) or with `?p1=&p2=` in the URL. A second
+arena, **Pasar Malam**, joins the ring: a night-market street fight under
+three rows of coloured string lights, food-stall awnings and red lanterns,
+a stone floor with warm light pools and a dark-red apron — switch arenas on
+the title screen with T or with `?stage=pasar`. And a **combo counter**:
+chained unblocked hits build `2 HITS!`, `3 HITS!` … under the timer, with
+bonus damage from the 3rd hit on (+1 per hit past 2, capped at +3); a blocked
+hit breaks the combo and it clears after ~1.5 seconds with no hit. Ring,
+HUD, effects, the v6 CPU and the `main.ts` run fix are unchanged.
+
 ## Files
 
 - `game/index.html`, `game/style.css` — page and canvas chrome.
 - `game/src/config.js` — constants and attack data.
 - `game/src/input.js` — keyboard input with an action buffer.
 - `game/src/fighters.js` — fighter definitions, state machine, CPU brain.
-- `game/src/stage.js` — the boxing-ring arena: crowd, ropes, corner posts,
-  canvas floor, SILAT STREET apron (seeded, deterministic).
+- `game/src/stage.js` — the arenas: the boxing ring (crowd, ropes, corner
+  posts, canvas floor, SILAT STREET apron) and Pasar Malam (string lights,
+  food stalls, lanterns, stone floor, PASAR MALAM apron), seeded and
+  deterministic.
 - `game/src/combat.js` — hit resolution, meter, hit-stop, sparks, KO.
 - `game/src/fx.js` — v2 visual effects: damage numbers, dust, impact rings.
 - `game/src/render.js` — procedural anime fighter drawing (big eyes, spiky
@@ -150,11 +176,12 @@ bodies and the `main.ts` run fix are unchanged.
 
 Rendered from the game's own code with Playwright (1280×720 JPEG):
 
-1. `1-muscle.jpg` — Bara vs Srikandi in guard stance: slim cel-shaded anime
-   bodies, big eyes, spiky hair and Srikandi's long ponytail, shorts, gloves,
-   headbands, shadows, ring ropes and crowd behind them.
-2. `2-punch.jpg` — punch connects: speed lines, impact flash, spark burst,
-   impact ring, floating damage number, small screen shake.
+1. `1-muscle.jpg` — Garuda vs Srikandi in guard stance: slim cel-shaded anime
+   bodies, big eyes, Garuda's gold wing crest and Srikandi's long ponytail,
+   shorts, gloves, headbands, shadows, ring ropes and crowd behind them.
+2. `2-punch.jpg` — punch connects on the Pasar Malam arena: speed lines,
+   impact flash, spark burst, impact ring, floating damage number, small
+   screen shake, string lights and food stalls behind them.
 3. `3-special.jpg` — Bara's tiger rush: motion-trail ghosts, big spark burst,
    impact ring, big damage number, heavy screen shake.
 4. `4-ko.jpg` — the KO moment: "K.O.!" banner, slow-mo zoom on the downed
@@ -168,15 +195,17 @@ locally, serve `game/` with any static server (for example
 
 Deterministic screenshots (`?shot=1..4`) and the Playwright gameplay tests
 live in the workspace as `fighting-shots.mjs` and `fighting-tests.mjs`; both
-serve `game/` on a local port and drive the real keyboard. All 50 gameplay
+serve `game/` on a local port and drive the real keyboard. All 58 gameplay
 tests pass with zero JavaScript errors (19 from v1 plus 5 v2 effect checks:
 shadow scale, landing dust, damage numbers, motion trail, KO zoom — plus 6
 v3 muscle checks that sample the canvas for chest skin, glove and shorts
 colours and abs shading, plus 6 v4 checks for the anime eye, spiky hair and
 the ring floor, rope and apron, plus 2 v5 checks for the cel outline and the
 anger mark, plus 12 v6 checks for Srikandi's roster, pick and renders, the
-deterministic CPU, the match-point banner and her special), and `main.ts`
-run twice produces a byte-identical `dossier.json`.
+deterministic CPU, the match-point banner and her special, plus 8 v7 checks
+for Garuda's roster, pick and renders, the Pasar Malam arena and renders,
+the combo counter, its bonus damage and its lapse, and his special), and
+`main.ts` run twice produces a byte-identical `dossier.json`.
 
 ## License
 

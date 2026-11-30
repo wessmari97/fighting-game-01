@@ -35,7 +35,13 @@ for (let row = 0; row < 5; row++) {
   }
 }
 
-export function drawStage(ctx, frame) {
+export function drawStage(ctx, frame, stage) {
+  // v7: second arena — Pasar Malam (night market). Warm lantern light,
+  // string bulbs, food-stall awnings; the ring stays the default.
+  if (stage === 'pasar') {
+    drawPasar(ctx, frame);
+    return;
+  }
   // Arena: dark blue-purple gradient.
   const sky = ctx.createLinearGradient(0, 0, 0, CFG.H);
   sky.addColorStop(0, '#10142a');
@@ -111,9 +117,150 @@ export function drawStage(ctx, frame) {
   ctx.fillText('★ SILAT STREET ★', CFG.W / 2, 682);
 
   // Soft vignette so the fighters read first.
+  drawVignette(ctx);
+}
+
+function drawVignette(ctx) {
   const v = ctx.createRadialGradient(640, 360, 260, 640, 360, 780);
   v.addColorStop(0, 'rgba(0,0,0,0)');
   v.addColorStop(1, 'rgba(0,0,0,0.38)');
   ctx.fillStyle = v;
   ctx.fillRect(0, 0, CFG.W, CFG.H);
+}
+
+// v7: Pasar Malam arena — a night-market street fight. Warm lantern light,
+// string bulbs overhead, food-stall awnings flanking the crowd, a stone
+// floor with warm light pools and a dark-red apron. Same crowd, same
+// ground line (fighters stand at CFG.GROUND = 600), no ropes — it is a
+// street fight, not a ring bout.
+const BULB_COLORS = ['#ffd23e', '#ff7a5c', '#7ac74f', '#ff9a3d', '#f5f2ea'];
+
+function drawPasar(ctx, frame) {
+  // Warm night sky.
+  const sky = ctx.createLinearGradient(0, 0, 0, CFG.H);
+  sky.addColorStop(0, '#1a0f2e');
+  sky.addColorStop(0.55, '#3d1a2e');
+  sky.addColorStop(1, '#120e20');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, CFG.W, CFG.H);
+  // Warm glow low on the horizon.
+  const glow = ctx.createRadialGradient(640, 560, 40, 640, 560, 620);
+  glow.addColorStop(0, 'rgba(255,150,60,0.20)');
+  glow.addColorStop(1, 'rgba(255,150,60,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, CFG.W, CFG.H);
+
+  // String lights: three sagging rows of coloured bulbs across the top.
+  for (let row = 0; row < 3; row++) {
+    const baseY = 84 + row * 40;
+    ctx.strokeStyle = 'rgba(0,0,0,0.7)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, baseY);
+    ctx.quadraticCurveTo(CFG.W / 2, baseY + 44, CFG.W, baseY);
+    ctx.stroke();
+    let i = 0;
+    for (let x = 60; x <= 1220; x += 64, i++) {
+      const y = baseY + Math.round(22 * Math.sin((Math.PI * x) / CFG.W));
+      const col = BULB_COLORS[(i + row * 2) % BULB_COLORS.length];
+      // Glow halo, then the bulb, then a white core.
+      ctx.globalAlpha = 0.25;
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(x, y, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      ctx.arc(x, y, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(x, y, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Crowd in the stands (same seeded crowd as the ring).
+  for (const c of CROWD) {
+    const bob = Math.sin(frame * 0.04 + c.ph) * 1.5;
+    ctx.fillStyle = c.shirt;
+    ctx.fillRect(c.x - 8, c.y + 4 + bob, 16, 22);
+    ctx.fillStyle = c.skin;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y + bob, c.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Food stalls flanking the arena: striped awning, warm counter light,
+  // hanging red lanterns.
+  for (const [sx, stripeA, stripeB] of [[30, '#e8442e', '#f5f2ea'], [1030, '#2e7d32', '#ffd23e']]) {
+    const sw = 220;
+    // Awning: slanted, striped.
+    for (let s = 0; s < 8; s++) {
+      ctx.fillStyle = s % 2 === 0 ? stripeA : stripeB;
+      ctx.beginPath();
+      ctx.moveTo(sx + (s * sw) / 8, 400);
+      ctx.lineTo(sx + ((s + 1) * sw) / 8, 400);
+      ctx.lineTo(sx + ((s + 1) * sw) / 8 + 10, 436);
+      ctx.lineTo(sx + (s * sw) / 8 + 10, 436);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // Counter with a warm light strip.
+    ctx.fillStyle = '#3a2418';
+    ctx.fillRect(sx, 470, sw, 56);
+    ctx.fillStyle = 'rgba(255,190,90,0.85)';
+    ctx.fillRect(sx, 470, sw, 6);
+    // Hanging lanterns under the awning.
+    for (const lx of [sx + 50, sx + sw - 50]) {
+      ctx.strokeStyle = 'rgba(0,0,0,0.7)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(lx, 436);
+      ctx.lineTo(lx, 448);
+      ctx.stroke();
+      ctx.fillStyle = '#e8442e';
+      ctx.beginPath();
+      ctx.ellipse(lx, 458, 12, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffd23e';
+      ctx.fillRect(lx - 5, 442, 10, 4);
+      ctx.fillRect(lx - 5, 470, 10, 4);
+    }
+  }
+
+  // Stone floor (fighters stand on it; feet at CFG.GROUND = 600).
+  ctx.fillStyle = '#4a3436';
+  ctx.fillRect(0, 560, CFG.W, 80);
+  ctx.fillStyle = 'rgba(255,255,255,0.18)';
+  ctx.fillRect(0, 560, CFG.W, 4);
+  // Warm light pools on the floor.
+  for (const px of [200, 640, 1080]) {
+    ctx.fillStyle = 'rgba(255,180,80,0.10)';
+    ctx.beginPath();
+    ctx.ellipse(px, 600, 130, 26, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Centre logo circle under the fighters.
+  ctx.strokeStyle = 'rgba(255,210,62,0.5)';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(640, 600, 72, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,210,62,0.35)';
+  ctx.font = 'bold 20px "Arial Black", Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('PASAR', 640, 596);
+  ctx.fillText('MALAM', 640, 618);
+
+  // Dark-red apron with the PASAR MALAM banner.
+  ctx.fillStyle = '#3d1414';
+  ctx.fillRect(0, 640, CFG.W, 80);
+  ctx.fillStyle = '#ffd23e';
+  ctx.fillRect(0, 640, CFG.W, 6);
+  ctx.font = 'bold 44px "Arial Black", Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('★ PASAR MALAM ★', CFG.W / 2, 682);
+
+  drawVignette(ctx);
 }

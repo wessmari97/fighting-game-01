@@ -19,6 +19,8 @@ const game = {
   mode: '2p', // '2p' | 'cpu'
   fighters: [makeFighter(FIGHTERS.bara, 440, 1), makeFighter(FIGHTERS.bayu, 840, -1)],
   picks: { p1: 'bara', p2: 'bayu' }, // v6: chosen fighters, changeable on title
+  stage: 'ring', // v7: 'ring' | 'pasar' — arena, changeable on title (T) or ?stage=
+  combo: { attacker: null, count: 0, timer: 0 }, // v7: chained-hit counter
   round: 1,
   timerFrames: CFG.ROUND_TIME * 60,
   frame: 0,
@@ -51,9 +53,11 @@ const game = {
     selP1bara: { x: 470, y: 584, w: 46, h: 46, pick: { slot: 'p1', id: 'bara' }, hover: false },
     selP1bayu: { x: 530, y: 584, w: 46, h: 46, pick: { slot: 'p1', id: 'bayu' }, hover: false },
     selP1srikandi: { x: 590, y: 584, w: 46, h: 46, pick: { slot: 'p1', id: 'srikandi' }, hover: false },
+    selP1garuda: { x: 650, y: 584, w: 46, h: 46, pick: { slot: 'p1', id: 'garuda' }, hover: false },
     selP2bara: { x: 470, y: 640, w: 46, h: 46, pick: { slot: 'p2', id: 'bara' }, hover: false },
     selP2bayu: { x: 530, y: 640, w: 46, h: 46, pick: { slot: 'p2', id: 'bayu' }, hover: false },
     selP2srikandi: { x: 590, y: 640, w: 46, h: 46, pick: { slot: 'p2', id: 'srikandi' }, hover: false },
+    selP2garuda: { x: 650, y: 640, w: 46, h: 46, pick: { slot: 'p2', id: 'garuda' }, hover: false },
   },
 };
 
@@ -118,6 +122,7 @@ function resetRound() {
   game.hitstop = 0;
   game.slowmo = 0;
   game.shake = 0;
+  game.combo = { attacker: null, count: 0, timer: 0 };
 }
 
 function startMatch(mode) {
@@ -138,6 +143,7 @@ function startMatch(mode) {
 
 function endRound(winner, reason) {
   if (winner) winner.wins += 1;
+  game.combo = { attacker: null, count: 0, timer: 0 };
   const [p1, p2] = game.fighters;
   if (winner) {
     winner.state = 'win';
@@ -286,6 +292,13 @@ function step() {
   updateSparks(game);
   updateFx(game);
 
+  // v7: the combo window (90 frames) ticks down; when it lapses the
+  // counter clears.
+  if (game.combo.timer > 0) {
+    game.combo.timer -= 1;
+    if (game.combo.timer === 0) game.combo = { attacker: null, count: 0, timer: 0 };
+  }
+
   // Round timer.
   game.timerFrames -= 1;
   if (game.timerFrames <= 0) {
@@ -327,14 +340,19 @@ function handleGlobalKeys() {
       startMatch('cpu');
       if (game.sfx) game.sfx.click();
     }
-    // v6: fighter select — 1/2/3 pick P1, 7/8/9 pick P2.
-    const p1Keys = { Digit1: 'bara', Digit2: 'bayu', Digit3: 'srikandi' };
-    const p2Keys = { Digit7: 'bara', Digit8: 'bayu', Digit9: 'srikandi' };
+    // v6: fighter select — 1/2/3/4 pick P1, 7/8/9/0 pick P2.
+    const p1Keys = { Digit1: 'bara', Digit2: 'bayu', Digit3: 'srikandi', Digit4: 'garuda' };
+    const p2Keys = { Digit7: 'bara', Digit8: 'bayu', Digit9: 'srikandi', Digit0: 'garuda' };
     for (const [code, id] of Object.entries(p1Keys)) {
       if (input.wasPressed(code)) pickFighters(id, game.picks.p2);
     }
     for (const [code, id] of Object.entries(p2Keys)) {
       if (input.wasPressed(code)) pickFighters(game.picks.p1, id);
+    }
+    // v7: T toggles the arena (ring / pasar malam) on the title screen.
+    if (input.wasPressed('KeyT')) {
+      game.stage = game.stage === 'pasar' ? 'ring' : 'pasar';
+      if (game.sfx) game.sfx.click();
     }
   } else if (game.phase === 'matchEnd') {
     if (input.wasPressed('Enter')) {
@@ -408,7 +426,7 @@ function render() {
     ctx.scale(z, z);
     ctx.translate(-game.koZoomX, -game.koZoomY);
   }
-  drawStage(ctx, game.frame);
+  drawStage(ctx, game.frame, game.stage);
   // Motion-trail ghosts behind the fighters.
   for (const t of game.trails) {
     ctx.globalAlpha = 0.22 * Math.max(0, t.life / t.maxLife);
@@ -469,12 +487,16 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
-// Fighter picks (?p1=bara|bayu|srikandi&p2=...) and deterministic
-// screenshot poses (?shot=1..4). Picks apply before the shot pose, so a
-// shot URL can feature any fighter (e.g. ?p2=srikandi&shot=1).
+// Fighter picks (?p1=bara|bayu|srikandi|garuda&p2=...), arena
+// (?stage=ring|pasar) and deterministic screenshot poses (?shot=1..4).
+// Picks apply before the shot pose, so a shot URL can feature any fighter
+// (e.g. ?p2=srikandi&shot=1).
 const params = new URLSearchParams(location.search);
 if (params.get('p1') || params.get('p2')) {
   pickFighters(params.get('p1'), params.get('p2'));
+}
+if (params.get('stage') === 'pasar' || params.get('stage') === 'ring') {
+  game.stage = params.get('stage');
 }
 const shot = Number(params.get('shot') || 0);
 if (shot >= 1 && shot <= 4) {
@@ -486,11 +508,17 @@ window.__game = {
   game,
   start: (mode) => startMatch(mode || '2p'),
   pick: (p1, p2) => pickFighters(p1, p2),
+  stage: (s) => {
+    if (s === 'pasar' || s === 'ring') game.stage = s;
+    return game.stage;
+  },
   fighters: () => Object.keys(FIGHTERS),
   cpu: (f, opp, frame) => cpuControl(f, opp, frame),
   snapshot: () => ({
     phase: game.phase,
     mode: game.mode,
+    stage: game.stage,
+    combo: { count: game.combo.count, attacker: game.combo.attacker ? game.combo.attacker.id : null },
     round: game.round,
     timer: Math.ceil(game.timerFrames / 60),
     paused: game.paused,

@@ -63,6 +63,10 @@ function resolveAttack(att, def, game) {
     att.meter = Math.min(CFG.METER_MAX, att.meter + 2);
     def.vx = att.dir * 2;
     def.x += def.vx;
+    // A blocked hit breaks the attacker's combo.
+    if (game.combo && game.combo.attacker === att) {
+      game.combo = { attacker: null, count: 0, timer: 0 };
+    }
     spawnBlockSpark(game, hitX, hitY);
     game.hitstop = Math.max(game.hitstop, 2);
     if (game.sfx) game.sfx.block();
@@ -71,7 +75,19 @@ function resolveAttack(att, def, game) {
 
   const dmg = att.attack === 'punch' ? att.punchDamage
     : att.attack === 'kick' ? att.kickDamage : atk.damage;
-  def.hp = Math.max(0, def.hp - dmg);
+  // v7 combo counter: chained unblocked hits by the same attacker build a
+  // combo (90-frame window); hits from the 3rd on deal a small bonus,
+  // +1 per hit past 2, capped at +3.
+  let comboBonus = 0;
+  if (game.combo && game.combo.attacker === att && game.combo.timer > 0) {
+    game.combo.count += 1;
+    comboBonus = Math.min(3, game.combo.count - 2);
+  } else {
+    game.combo = { attacker: att, count: 1, timer: 0 };
+  }
+  game.combo.timer = 90;
+  const totalDmg = dmg + Math.max(0, comboBonus);
+  def.hp = Math.max(0, def.hp - totalDmg);
   def.meter = Math.min(CFG.METER_MAX, def.meter + 4);
   att.meter = Math.min(CFG.METER_MAX, att.meter + atk.meter);
   def.state = 'hit';
@@ -85,7 +101,7 @@ function resolveAttack(att, def, game) {
   const big = att.attack === 'special';
   spawnSparks(game, hitX, hitY, big ? 28 : 16, big);
   spawnRing(game, hitX, hitY, big);
-  spawnDamageNumber(game, hitX, hitY - 34, dmg, big);
+  spawnDamageNumber(game, hitX, hitY - 34, totalDmg, big);
   // Impact flash: full-screen wash, stronger on specials.
   game.flash = Math.max(game.flash || 0, big ? 0.35 : 0.12);
   game.hitstop = Math.max(game.hitstop, atk.hitstop);

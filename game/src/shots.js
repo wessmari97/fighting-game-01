@@ -36,6 +36,8 @@ export function setupShot(game, n) {
   } else if (n === 2) {
     // Hit: punch connects — impact flash on the struck fighter, spark burst,
     // impact ring, floating damage number, small screen shake.
+    // v7: this shot is on the Pasar Malam arena (string lights, stalls).
+    game.stage = 'pasar';
     game.phase = 'fight';
     game.round = 2;
     game.timerFrames = 31 * 60;

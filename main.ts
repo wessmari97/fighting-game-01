@@ -1,9 +1,8 @@
 // Silat Street — entry program for the make.fun two-player fighting game bounty.
-// v6: third fighter Srikandi (Kipas style, selectable), deterministic CPU
-// brain, match-point callouts; v5's full anime bodies, v4's ring and the
-// run fix kept, gameplay unchanged. Copies game/ and screenshots/ into the
-// output directory and writes dossier.json with buildDossier from
-// ./vendor/makefun-game.ts.
+// v7: fourth fighter Garuda (wing-crested aerial striker), Pasar Malam arena,
+// combo counter with bonus damage; v6's Srikandi, deterministic CPU and
+// match-point callouts; v5's full anime bodies, v4's ring and the run fix
+// kept, gameplay unchanged except the combo bonus.
 // Run with: node main.ts (Node 22 runs this erasable TypeScript as-is,
 // no build step, no install.) Outside the grader, MAKEFUN_OUTPUT_DIR
 // stands in for /output.
@@ -47,4 +46,4 @@ const dossier = buildDossier(out, {
 writeFileSync(join(out, 'dossier.json'), dossier);
 const shots = JSON.parse(new TextDecoder().decode(dossier)).images?.length ?? 0;
 if (shots !== 4) throw new Error(`expected 4 screenshots in the dossier, got ${shots}`);
-console.log(`Silat Street v6: wrote ${out}/dossier.json (${dossier.length} bytes, ${shots} screenshots)`);
+console.log(`Silat Street v7: wrote ${out}/dossier.json (${dossier.length} bytes, ${shots} screenshots)`);
