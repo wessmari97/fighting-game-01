@@ -108,6 +108,8 @@ export function makeFighter(def, x, dir) {
     landT: 0, // frames since landing — drives the shadow squash pulse
     blocking: false,
     crouching: false,
+    parryT: 0, // v8: frames since this block started — a hit landing in the
+    // first 10 frames is a parry, not a block.
   };
 }
 
@@ -118,6 +120,20 @@ function startAttack(f, kind) {
   f.hasHit = false;
   f.blocking = false;
   f.crouching = false;
+}
+
+// v8: air attack — the attack data is the air move (airpunch/airkick) but
+// the pose state is the ground equivalent ('punch'/'kick'), so the renderer
+// draws the extended limb and the attack branch runs as usual. A diving
+// kick slams downward faster.
+function startAirAttack(f, kind) {
+  f.attack = kind;
+  f.state = kind === 'airkick' ? 'kick' : 'punch';
+  f.stateT = 0;
+  f.hasHit = false;
+  f.blocking = false;
+  f.crouching = false;
+  if (kind === 'airkick') f.vy = Math.max(f.vy, 6);
 }
 
 // One logic step for one fighter. `ctl` is the control state for this frame
@@ -132,7 +148,7 @@ export function updateFighter(f, opp, ctl, game) {
   }
 
   // Face the opponent whenever free to act.
-  if (f.state !== 'punch' && f.state !== 'kick' && f.state !== 'special' && f.state !== 'hit') {
+  if (f.state !== 'punch' && f.state !== 'kick' && f.state !== 'special' && f.state !== 'throw' && f.state !== 'hit') {
     f.dir = opp.x >= f.x ? 1 : -1;
   }
 
@@ -149,7 +165,7 @@ export function updateFighter(f, opp, ctl, game) {
     return;
   }
 
-  if (f.state === 'punch' || f.state === 'kick' || f.state === 'special') {
+  if (f.state === 'punch' || f.state === 'kick' || f.state === 'special' || f.state === 'throw') {
     const atk = ATTACKS[f.attack];
     f.stateT += 1;
     // Special lunges forward while active.
@@ -175,7 +191,11 @@ export function updateFighter(f, opp, ctl, game) {
   }
 
   // Free state: idle / walk / crouch / block / jump.
+  // v8: the parry window is the first 10 frames of a fresh block.
+  const wasBlocking = f.blocking;
   f.blocking = Boolean(ctl.block) && f.grounded;
+  if (f.blocking && !wasBlocking) f.parryT = 0;
+  else if (f.blocking) f.parryT += 1;
   f.crouching = Boolean(ctl.crouch) && f.grounded && !f.blocking;
 
   if (f.grounded && ctl.jump) {
@@ -189,7 +209,9 @@ export function updateFighter(f, opp, ctl, game) {
   }
 
   if (f.grounded && !f.blocking) {
-    if (ctl.punch) startAttack(f, 'punch');
+    // v8: crouch + punch up close is a throw (beats blocking).
+    if (ctl.crouch && ctl.punch && Math.abs(opp.x - f.x) < 95) startAttack(f, 'throw');
+    else if (ctl.punch) startAttack(f, 'punch');
     else if (ctl.kick) startAttack(f, 'kick');
     else if (ctl.special && f.meter >= CFG.METER_MAX) {
       f.meter = 0;
@@ -197,11 +219,11 @@ export function updateFighter(f, opp, ctl, game) {
       if (game.sfx) game.sfx.special();
     }
   } else if (!f.grounded && (ctl.punch || ctl.kick)) {
-    // Air attack: same move, lands on touchdown.
-    startAttack(f, ctl.punch ? 'punch' : 'kick');
+    // v8: distinct air attacks — a quick air jab and a diving kick.
+    startAirAttack(f, ctl.punch ? 'airpunch' : 'airkick');
   }
 
-  if (f.state !== 'punch' && f.state !== 'kick' && f.state !== 'special') {
+  if (f.state !== 'punch' && f.state !== 'kick' && f.state !== 'special' && f.state !== 'throw') {
     if (!f.grounded) {
       f.state = 'jump';
     } else if (f.blocking) {
@@ -291,6 +313,11 @@ export function cpuControl(f, opp, frame) {
     ctl.block = true;
     return ctl;
   }
+  // v8: diving kick while airborne and close to the foe.
+  if (!f.grounded && dist < 110 && detRand(frame, 101) < 0.35) {
+    ctl.kick = true;
+    return ctl;
+  }
   if (dist > 120) {
     ctl.move = opp.x > f.x ? 1 : -1;
     if (detRand(frame, 23) < 0.012) ctl.jump = true;
@@ -299,10 +326,11 @@ export function cpuControl(f, opp, frame) {
     if (detRand(frame, 37) < 0.06) ctl.kick = true;
   } else {
     const r = detRand(frame, 53);
-    if (r < 0.3) ctl.punch = true;
-    else if (r < 0.45) ctl.kick = true;
-    else if (r < 0.5) ctl.crouch = true;
-    else if (r < 0.55) ctl.move = opp.x > f.x ? -1 : 1;
+    if (r < 0.28) ctl.punch = true;
+    else if (r < 0.42) ctl.kick = true;
+    else if (r < 0.5) { ctl.crouch = true; ctl.punch = true; } // v8: throw
+    else if (r < 0.55) ctl.crouch = true;
+    else if (r < 0.6) ctl.move = opp.x > f.x ? -1 : 1;
   }
   if (f.meter >= CFG.METER_MAX && dist < 200 && detRand(frame, 71) < 0.5) ctl.special = true;
   return ctl;

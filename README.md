@@ -149,6 +149,30 @@ bonus damage from the 3rd hit on (+1 per hit past 2, capped at +3); a blocked
 hit breaks the combo and it clears after ~1.5 seconds with no hit. Ring,
 HUD, effects, the v6 CPU and the `main.ts` run fix are unchanged.
 
+## v8 air attacks, parry, throw, Pantai, arcade mode (new)
+
+**Deeper moves.** Jump and press F for an **air punch** (a quick air jab)
+or G for a **diving air kick** (12 damage, dives down onto the foe) — both
+with their own hitboxes and poses. **Parry**: block (H / `.`) in the first
+10 frames of a fresh guard and the incoming hit is turned aside — no damage,
+the attacker staggers open for 30 frames, you gain meter, and a blue
+`PARRY!` callout flashes. **Throw**: crouch (S / `↓`) and punch up close
+(within 95 px) to grab and slam the foe for 12 damage — it beats a guard,
+with a gold swirl on the grabbing hands and a `LEMPAR!` callout. The CPU
+uses the new moves too (diving kicks, close-range throws). A third arena,
+**Pantai**, joins the ring and Pasar Malam: a sunset beach fight — dusk-purple
+sky, a low sun glittering on the sea, a perahu silhouette, a palm tree and a
+beach umbrella, warm sand with shells under the fighters and a PANTAI apron
+— switch arenas on the title screen with T (ring / pasar malam / pantai) or
+with `?stage=pantai`. **Arcade mode** (button or key A on the title screen):
+a ladder against the three fighters you did not pick, one round per bout —
+win a bout to advance, lose one and the run ends, beat all three to be
+crowned `JUARA ARCADE!`, with bout-progress pips and the opponent's name in
+the HUD. And more feel: **screen shake** on heavy hits, the **crowd jumps
+and waves** when a special lands or a KO happens, and a bigger, more
+dramatic `FIGHT!` banner. Ring, HUD, effects, the v7 combo counter and the
+`main.ts` run fix are unchanged.
+
 ## Files
 
 - `game/index.html`, `game/style.css` — page and canvas chrome.
@@ -156,11 +180,15 @@ HUD, effects, the v6 CPU and the `main.ts` run fix are unchanged.
 - `game/src/input.js` — keyboard input with an action buffer.
 - `game/src/fighters.js` — fighter definitions, state machine, CPU brain.
 - `game/src/stage.js` — the arenas: the boxing ring (crowd, ropes, corner
-  posts, canvas floor, SILAT STREET apron) and Pasar Malam (string lights,
-  food stalls, lanterns, stone floor, PASAR MALAM apron), seeded and
-  deterministic.
-- `game/src/combat.js` — hit resolution, meter, hit-stop, sparks, KO.
-- `game/src/fx.js` — v2 visual effects: damage numbers, dust, impact rings.
+  posts, canvas floor, SILAT STREET apron), Pasar Malam (string lights,
+  food stalls, lanterns, stone floor, PASAR MALAM apron) and Pantai
+  (sunset sky, glittering sea, perahu, palm tree, beach umbrella, warm
+  sand, PANTAI apron), seeded and deterministic; the crowd jumps when
+  excited (a special, a KO).
+- `game/src/combat.js` — hit resolution, meter, hit-stop, sparks, KO,
+  parry and throw resolution.
+- `game/src/fx.js` — v2 visual effects: damage numbers, dust, impact rings,
+  floating callout words (`PARRY!`, `LEMPAR!`).
 - `game/src/render.js` — procedural anime fighter drawing (big eyes, spiky
   hair, cel outlines, slim limbs, anger mark, speed lines), dynamic shadows,
   rim-light, effects.
@@ -179,11 +207,13 @@ Rendered from the game's own code with Playwright (1280×720 JPEG):
 1. `1-muscle.jpg` — Garuda vs Srikandi in guard stance: slim cel-shaded anime
    bodies, big eyes, Garuda's gold wing crest and Srikandi's long ponytail,
    shorts, gloves, headbands, shadows, ring ropes and crowd behind them.
-2. `2-punch.jpg` — punch connects on the Pasar Malam arena: speed lines,
-   impact flash, spark burst, impact ring, floating damage number, small
-   screen shake, string lights and food stalls behind them.
-3. `3-special.jpg` — Bara's tiger rush: motion-trail ghosts, big spark burst,
-   impact ring, big damage number, heavy screen shake.
+2. `2-punch.jpg` — a diving air kick connects on the Pasar Malam arena:
+   Bara airborne in a kick pose, speed lines, impact flash, spark burst,
+   impact ring, floating damage number, screen shake, string lights and
+   food stalls behind them.
+3. `3-special.jpg` — Bara's tiger rush on the Pantai arena: motion-trail
+   ghosts, big spark burst, impact ring, big damage number, heavy screen
+   shake, the setting sun and the sea behind them.
 4. `4-ko.jpg` — the KO moment: "K.O.!" banner, slow-mo zoom on the downed
    fighter, dust settling around him.
 
@@ -195,17 +225,21 @@ locally, serve `game/` with any static server (for example
 
 Deterministic screenshots (`?shot=1..4`) and the Playwright gameplay tests
 live in the workspace as `fighting-shots.mjs` and `fighting-tests.mjs`; both
-serve `game/` on a local port and drive the real keyboard. All 58 gameplay
+serve `game/` on a local port and drive the real keyboard. All 82 gameplay
 tests pass with zero JavaScript errors (19 from v1 plus 5 v2 effect checks:
 shadow scale, landing dust, damage numbers, motion trail, KO zoom — plus 6
 v3 muscle checks that sample the canvas for chest skin, glove and shorts
 colours and abs shading, plus 6 v4 checks for the anime eye, spiky hair and
 the ring floor, rope and apron, plus 2 v5 checks for the cel outline and the
-anger mark, plus 12 v6 checks for Srikandi's roster, pick and renders, the
-deterministic CPU, the match-point banner and her special, plus 8 v7 checks
+anger mark, plus 11 v6 checks for Srikandi's roster, pick and renders, the
+deterministic CPU, the match-point banner and her special, plus 13 v7 checks
 for Garuda's roster, pick and renders, the Pasar Malam arena and renders,
-the combo counter, its bonus damage and its lapse, and his special), and
-`main.ts` run twice produces a byte-identical `dossier.json`.
+the combo counter, its bonus damage and its lapse, and his special, plus 20
+v8 checks for the air punch and air kick, the air kick's damage, the parry,
+the throw, its damage and its block-beating, the Pantai arena URL and T
+cycle and renders, the arcade ladder's start, advance, game over and
+champion, the crowd excitement on a KO, and the air-kick and Pantai
+renders), and `main.ts` run twice produces a byte-identical `dossier.json`.
 
 ## License
 

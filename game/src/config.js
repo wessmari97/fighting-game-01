@@ -33,6 +33,24 @@ export const ATTACKS = {
     range: 170, damage: 22, kb: 12, hitstun: 24,
     height: 70, yOff: 108, meter: 0, hitstop: 10, shake: 14,
   },
+  // v8: air attacks — quick jab and a diving kick, aimed down at the
+  // opponent (low yOff so they connect while descending onto the foe).
+  airpunch: {
+    startup: 3, active: 4, recover: 8,
+    range: 70, damage: 5, kb: 2, hitstun: 9,
+    height: 60, yOff: 100, meter: 6, hitstop: 3, shake: 2,
+  },
+  airkick: {
+    startup: 6, active: 6, recover: 14,
+    range: 100, damage: 12, kb: 8, hitstun: 18,
+    height: 70, yOff: 60, meter: 12, hitstop: 6, shake: 7,
+  },
+  // v8: throw — a close grab (crouch + punch). Beats blocking outright.
+  throw: {
+    startup: 6, active: 4, recover: 16,
+    range: 60, damage: 12, kb: 10, hitstun: 20,
+    height: 60, yOff: 100, meter: 10, hitstop: 6, shake: 8,
+  },
 };
 
 // Colours for hit sparks.

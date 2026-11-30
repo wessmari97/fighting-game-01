@@ -1,6 +1,6 @@
 // Silat Street — hit resolution: damage, block, meter, hit-stop, sparks, KO.
 import { ATTACKS, CFG, SPARK_COLORS } from './config.js';
-import { spawnDamageNumber, spawnRing } from './fx.js';
+import { spawnDamageNumber, spawnFloatText, spawnRing } from './fx.js';
 import { attackHitbox, hurtbox } from './fighters.js';
 
 export function spawnSparks(game, x, y, n, big) {
@@ -32,6 +32,20 @@ export function spawnBlockSpark(game, x, y) {
   }
 }
 
+// v8: parry flash — a bright blue-white burst at the parry point.
+export function spawnParrySparks(game, x, y) {
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    game.sparks.push({
+      x, y,
+      vx: Math.cos(a) * 6,
+      vy: Math.sin(a) * 6 - 1,
+      life: 16, maxLife: 16, size: 6, big: true,
+      color: i % 2 === 0 ? '#7fe3ff' : '#ffffff',
+    });
+  }
+}
+
 export function updateSparks(game) {
   for (const s of game.sparks) {
     s.x += s.vx;
@@ -55,8 +69,36 @@ function resolveAttack(att, def, game) {
   const hitX = att.dir > 0 ? Math.min(hb.x1, hurt.x1) : Math.max(hb.x0, hurt.x0);
   const hitY = (hb.yTop + hb.yBot) / 2;
   const facingAttacker = def.dir === -att.dir;
+  const isThrow = att.attack === 'throw';
 
-  if (def.blocking && facingAttacker && def.state !== 'hit') {
+  // v8: parry — a block started within the last 10 frames turns the hit
+  // aside: no damage, the attacker staggers open, the defender gains meter.
+  if (def.blocking && facingAttacker && def.state !== 'hit' && !isThrow && def.parryT <= 10) {
+    att.hasHit = true;
+    att.attack = null;
+    att.state = 'hit';
+    att.stateT = 0;
+    att.hitstun = 30;
+    att.flash = 4;
+    att.vx = -att.dir * 4;
+    att.x += att.vx;
+    def.meter = Math.min(CFG.METER_MAX, def.meter + 15);
+    att.meter = Math.min(CFG.METER_MAX, att.meter + 2);
+    // A parry breaks the attacker's combo.
+    if (game.combo && game.combo.attacker === att) {
+      game.combo = { attacker: null, count: 0, timer: 0 };
+    }
+    spawnParrySparks(game, hitX, hitY);
+    spawnRing(game, hitX, hitY, true);
+    spawnFloatText(game, hitX, hitY - 60, 'PARRY!', '#7fe3ff');
+    game.hitstop = Math.max(game.hitstop, 6);
+    game.shake = Math.max(game.shake, 6);
+    if (game.sfx) game.sfx.block();
+    return;
+  }
+
+  // v8: throws beat blocking outright.
+  if (def.blocking && facingAttacker && def.state !== 'hit' && !isThrow) {
     // Blocked: chip damage only, guard flash + clang.
     def.hp = Math.max(0, def.hp - 1);
     def.meter = Math.min(CFG.METER_MAX, def.meter + 2);
@@ -102,6 +144,9 @@ function resolveAttack(att, def, game) {
   spawnSparks(game, hitX, hitY, big ? 28 : 16, big);
   spawnRing(game, hitX, hitY, big);
   spawnDamageNumber(game, hitX, hitY - 34, totalDmg, big);
+  // v8: a throw announces itself, and a special landing fires the crowd up.
+  if (isThrow) spawnFloatText(game, hitX, hitY - 60, 'LEMPAR!', '#ffd23e');
+  if (big && game.crowdExcite !== undefined) game.crowdExcite = Math.max(game.crowdExcite, 30);
   // Impact flash: full-screen wash, stronger on specials.
   game.flash = Math.max(game.flash || 0, big ? 0.35 : 0.12);
   game.hitstop = Math.max(game.hitstop, atk.hitstop);

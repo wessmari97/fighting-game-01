@@ -44,9 +44,12 @@ export function drawHUD(ctx, game) {
   bar(ctx, 108, by, bw, bh, p1.hp / 100, '#7ac74f', p1.dispHp / 100, false);
   bar(ctx, CFG.W - 108 - bw, by, bw, bh, p2.hp / 100, '#7ac74f', p2.dispHp / 100, true);
 
-  // Round pips (best of 3).
-  for (let i = 0; i < CFG.ROUNDS_TO_WIN; i++) {
-    ctx.fillStyle = i < p1.wins ? '#ffd23e' : 'rgba(255,255,255,0.25)';
+  // Round pips (best of 3 — or arcade bout progress, 3 pips).
+  const isArcade = game.mode === 'arcade' && game.arcade;
+  const nPips = isArcade ? game.arcade.total : CFG.ROUNDS_TO_WIN;
+  const p1Pips = isArcade ? game.arcade.idx : p1.wins;
+  for (let i = 0; i < nPips; i++) {
+    ctx.fillStyle = i < p1Pips ? '#ffd23e' : 'rgba(255,255,255,0.25)';
     ctx.beginPath();
     ctx.arc(124 + i * 26, 72, 8, 0, Math.PI * 2);
     ctx.fill();
@@ -81,13 +84,18 @@ export function drawHUD(ctx, game) {
   ctx.textAlign = 'right';
   ctx.fillText(p2.meter >= CFG.METER_MAX ? `${p2.specialName.toUpperCase()} — SIAP! (,)` : 'SPECIAL', CFG.W - 108, 92);
 
-  // Round label (+ match point callout, v6).
-  const mp = p1.wins === CFG.ROUNDS_TO_WIN - 1 ? p1
-    : p2.wins === CFG.ROUNDS_TO_WIN - 1 ? p2 : null;
-  ctx.fillStyle = mp ? '#ffd23e' : 'rgba(255,255,255,0.85)';
+  // Round label (+ match point callout, v6) — or the arcade ladder position.
   ctx.font = 'bold 15px Arial, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(mp ? `RONDE ${game.round} · MATCH POINT — ${mp.name}` : `RONDE ${game.round}`, CFG.W / 2, 104);
+  if (isArcade) {
+    ctx.fillStyle = '#ffd23e';
+    ctx.fillText(`ARCADE ${game.arcade.idx + 1}/${game.arcade.total} · LAWAN ${game.fighters[1].name}`, CFG.W / 2, 104);
+  } else {
+    const mp = p1.wins === CFG.ROUNDS_TO_WIN - 1 ? p1
+      : p2.wins === CFG.ROUNDS_TO_WIN - 1 ? p2 : null;
+    ctx.fillStyle = mp ? '#ffd23e' : 'rgba(255,255,255,0.85)';
+    ctx.fillText(mp ? `RONDE ${game.round} · MATCH POINT — ${mp.name}` : `RONDE ${game.round}`, CFG.W / 2, 104);
+  }
 
   // v7 combo counter: chained hits by one fighter, big under the timer.
   if (game.combo && game.combo.count >= 2) {
@@ -121,7 +129,7 @@ export function drawHUD(ctx, game) {
     ctx.save();
     ctx.translate(CFG.W / 2, 300);
     ctx.scale(scale, scale);
-    ctx.font = 'bold 84px "Arial Black", Arial, sans-serif';
+    ctx.font = b.big ? 'bold 110px "Arial Black", Arial, sans-serif' : 'bold 84px "Arial Black", Arial, sans-serif';
     ctx.textAlign = 'center';
     ctx.shadowColor = 'rgba(0,0,0,0.9)';
     ctx.shadowBlur = 18;
@@ -270,10 +278,10 @@ export function drawTitle(ctx, game) {
 
   // Controls panel.
   ctx.fillStyle = 'rgba(0,0,0,0.55)';
-  ctx.fillRect(290, 268, 700, 150);
+  ctx.fillRect(290, 268, 700, 172);
   ctx.strokeStyle = 'rgba(255,210,62,0.6)';
   ctx.lineWidth = 2;
-  ctx.strokeRect(290, 268, 700, 150);
+  ctx.strokeRect(290, 268, 700, 172);
   ctx.fillStyle = '#ffffff';
   ctx.font = '18px Arial, sans-serif';
   ctx.textAlign = 'left';
@@ -282,12 +290,16 @@ export function drawTitle(ctx, game) {
   ctx.fillText(`Pemain 2 — ${game.fighters[1].name}:  ←/→ gerak · ↑ lompat · ↓ jongkok`, 320, 360);
   ctx.fillText('                        K pukul · L tendang · . tahan · , jurus', 320, 388);
   ctx.fillStyle = '#ffd23e';
+  ctx.fillText('Baru: lompat+F/G udara · H pas = parry · S+F dekat = lemparan', 320, 416);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '18px Arial, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('P jeda · R ulang · M bisu', CFG.W / 2, 448);
 
-  // Mode buttons (clickable; also Enter / C).
+  // Mode buttons (clickable; also Enter / C / A).
   drawButton(ctx, game.buttons.twoP);
   drawButton(ctx, game.buttons.cpu);
+  drawButton(ctx, game.buttons.arcade);
 
   // v6 fighter select: two rows of portraits (P1 row, P2 row), clickable
   // or with keys 1/2/3/4 (P1) and 7/8/9/0 (P2).
@@ -323,10 +335,11 @@ export function drawTitle(ctx, game) {
   ctx.font = '16px Arial, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText(`Rekor kemenangan — BARA ${rec.bara || 0} · BAYU ${rec.bayu || 0} · SRIKANDI ${rec.srikandi || 0} · GARUDA ${rec.garuda || 0}`, CFG.W / 2, 712);
-  // v7 arena: current stage + how to switch it.
-  ctx.fillStyle = game.stage === 'pasar' ? '#ffd23e' : 'rgba(255,255,255,0.8)';
+  // v8 arena: current stage + how to switch it (3 arenas now).
+  const stageName = { ring: 'RING', pasar: 'PASAR MALAM', pantai: 'PANTAI' }[game.stage] || 'RING';
+  ctx.fillStyle = game.stage === 'ring' ? 'rgba(255,255,255,0.8)' : '#ffd23e';
   ctx.font = 'bold 16px Arial, sans-serif';
-  ctx.fillText(`Arena: ${game.stage === 'pasar' ? 'PASAR MALAM' : 'RING'} — tekan T untuk ganti arena`, CFG.W / 2, 474);
+  ctx.fillText(`Arena: ${stageName} — tekan T untuk ganti (RING / PASAR MALAM / PANTAI)`, CFG.W / 2, 474);
 }
 
 function drawButton(ctx, b) {

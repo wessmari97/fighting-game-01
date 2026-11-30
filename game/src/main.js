@@ -21,6 +21,10 @@ const game = {
   picks: { p1: 'bara', p2: 'bayu' }, // v6: chosen fighters, changeable on title
   stage: 'ring', // v7: 'ring' | 'pasar' — arena, changeable on title (T) or ?stage=
   combo: { attacker: null, count: 0, timer: 0 }, // v7: chained-hit counter
+  floatTexts: [], // v8: PARRY! / LEMPAR! callout words
+  crowdExcite: 0, // v8: frames the crowd jumps (a special landed, a KO)
+  arcade: null, // v8: { order: [fighter ids], idx, total } while in arcade mode
+  lastRoundWinner: null, // v8: winner of the round just fought (arcade bouts)
   round: 1,
   timerFrames: CFG.ROUND_TIME * 60,
   frame: 0,
@@ -46,8 +50,9 @@ const game = {
   record: { bara: 0, bayu: 0 },
   sfx: new Sfx(),
   buttons: {
-    twoP: { x: 340, y: 500, w: 260, h: 72, label: '2 PEMAIN', hint: 'tekan Enter', hover: false },
-    cpu: { x: 680, y: 500, w: 260, h: 72, label: 'VS CPU', hint: 'tekan C', hover: false },
+    twoP: { x: 250, y: 500, w: 260, h: 72, label: '2 PEMAIN', hint: 'tekan Enter', hover: false },
+    cpu: { x: 510, y: 500, w: 260, h: 72, label: 'VS CPU', hint: 'tekan C', hover: false },
+    arcade: { x: 770, y: 500, w: 260, h: 72, label: 'ARCADE', hint: 'tekan A', hover: false },
     rematch: { x: 490, y: 500, w: 300, h: 72, label: 'TANDING ULANG', hint: 'tekan R', hover: false },
     // v6 fighter select: three portraits per row on the title screen.
     selP1bara: { x: 470, y: 584, w: 46, h: 46, pick: { slot: 'p1', id: 'bara' }, hover: false },
@@ -110,6 +115,7 @@ function resetRound() {
     f.landT = 0;
     f.blocking = false;
     f.crouching = false;
+    f.parryT = 0;
   }
   game.timerFrames = CFG.ROUND_TIME * 60;
   game.sparks = [];
@@ -117,7 +123,9 @@ function resetRound() {
   game.dust = [];
   game.trails = [];
   game.rings = [];
+  game.floatTexts = [];
   game.flash = 0;
+  game.crowdExcite = 0;
   game.koZoom = 0;
   game.hitstop = 0;
   game.slowmo = 0;
@@ -128,6 +136,15 @@ function resetRound() {
 function startMatch(mode) {
   game.mode = mode;
   game.round = 1;
+  game.arcade = null;
+  game.lastRoundWinner = null;
+  if (mode === 'arcade') {
+    // v8: arcade ladder — the fighters P1 did not pick, one round per bout.
+    const order = ROSTER.filter((id) => id !== game.picks.p1);
+    game.arcade = { order, idx: 0, total: order.length, p2pick: game.picks.p2, result: null };
+    startArcadeBout(0);
+    return;
+  }
   // Rebuild the fighters from the title-screen picks (or the URL params).
   pickFighters(game.picks.p1, game.picks.p2);
   game.fighters[0].wins = 0;
@@ -141,7 +158,49 @@ function startMatch(mode) {
   if (game.sfx) game.sfx.round();
 }
 
+// v8: arcade mode — a ladder of CPU bouts against the fighters P1 did not
+// pick, one round per bout. Win a bout to advance, lose one and the run ends.
+const ROSTER = ['bara', 'bayu', 'srikandi', 'garuda'];
+function startArcadeBout(idx) {
+  const order = game.arcade.order;
+  game.arcade.idx = idx;
+  // P2 becomes the next opponent; both fighters start the bout fresh.
+  pickFighters(game.picks.p1, order[idx]);
+  game.fighters[0].wins = 0;
+  game.fighters[1].wins = 0;
+  game.fighters[0].meter = 0;
+  game.fighters[1].meter = 0;
+  game.round = idx + 1;
+  resetRound();
+  game.phase = 'intro';
+  game.phaseT = 0;
+  game.banner = {
+    text: `LAWAN ${idx + 1}/${order.length}`,
+    sub: `${game.fighters[0].name} vs ${game.fighters[1].name} — kalahkan ${game.fighters[1].name}!`,
+    color: '#ffd23e', age: 0, pop: true,
+  };
+  if (game.sfx) game.sfx.round();
+}
+
+function endArcade(champion) {
+  const [p1] = game.fighters;
+  game.arcade.result = champion ? 'champion' : 'gameover';
+  game.phase = 'matchEnd';
+  game.phaseT = 0;
+  game.banner = champion
+    ? { text: 'JUARA ARCADE!', sub: `${p1.name} mengalahkan semua ${game.arcade.total} lawan — tekan R untuk tanding ulang`, color: '#ffd23e', age: 0, pop: true }
+    : { text: 'ARCADE BERAKHIR', sub: `${p1.name} kalah di lawan ${game.arcade.idx + 1} — tekan R untuk coba lagi`, color: '#ff5a3c', age: 0, pop: true };
+  if (champion) {
+    game.record[p1.id] = (game.record[p1.id] || 0) + 1;
+    saveRecord();
+  }
+  // Restore the P2 pick from before the run.
+  game.picks.p2 = game.arcade.p2pick;
+  if (game.sfx) game.sfx.ko();
+}
+
 function endRound(winner, reason) {
+  game.lastRoundWinner = winner || null;
   if (winner) winner.wins += 1;
   game.combo = { attacker: null, count: 0, timer: 0 };
   const [p1, p2] = game.fighters;
@@ -184,6 +243,7 @@ game.onKO = (att, def) => {
   game.slowmo = 45; // KO slow-mo before the round banner.
   game.slowmoWinner = att;
   game.shake = 18;
+  game.crowdExcite = 90; // v8: the crowd erupts on a KO.
   // KO zoom-in on the downed fighter + white impact flash.
   game.koZoom = 1;
   game.koZoomX = def.x;
@@ -196,6 +256,8 @@ game.onKO = (att, def) => {
 function step() {
   game.frame += 1;
   if (game.banner) game.banner.age += 1;
+  // v8: crowd excitement decays every frame.
+  if (game.crowdExcite > 0) game.crowdExcite -= 1;
   // Impact flash decays in every phase.
   if (game.flash > 0) game.flash = Math.max(0, game.flash - 0.02);
 
@@ -217,7 +279,8 @@ function step() {
   if (game.phase === 'intro') {
     game.phaseT += 1;
     if (game.phaseT === 45) {
-      game.banner = { text: 'FIGHT!', sub: null, color: '#ffffff', age: 0, pop: true };
+      // v8: the FIGHT! callout is bigger and more dramatic.
+      game.banner = { text: 'FIGHT!', sub: null, color: '#ffffff', age: 0, pop: true, big: true };
       if (game.sfx) game.sfx.round();
     } else if (game.phaseT >= 70) {
       game.phase = 'fight';
@@ -235,6 +298,20 @@ function step() {
     game.koZoom = Math.max(0, game.koZoom - 0.015);
     if (game.phaseT >= 110) {
       const [p1, p2] = game.fighters;
+      if (game.mode === 'arcade') {
+        // v8: one round is one bout — the round winner takes the bout.
+        const w = game.lastRoundWinner;
+        if (w === p1) {
+          if (game.arcade.idx + 1 >= game.arcade.total) endArcade(true);
+          else startArcadeBout(game.arcade.idx + 1);
+        } else if (w === p2) {
+          endArcade(false);
+        } else {
+          // Draw: replay the same bout.
+          startArcadeBout(game.arcade.idx);
+        }
+        return;
+      }
       const winner = p1.wins >= CFG.ROUNDS_TO_WIN ? p1
         : p2.wins >= CFG.ROUNDS_TO_WIN ? p2 : null;
       if (winner) {
@@ -283,7 +360,7 @@ function step() {
 
   const [p1, p2] = game.fighters;
   const c1 = readControls(input, P1_KEYS, 1, game.frame);
-  const c2 = game.mode === 'cpu'
+  const c2 = game.mode === 'cpu' || game.mode === 'arcade'
     ? cpuControl(p2, p1, game.frame)
     : readControls(input, P2_KEYS, 2, game.frame);
   updateFighter(p1, p2, c1, game);
@@ -339,6 +416,9 @@ function handleGlobalKeys() {
     } else if (input.wasPressed('KeyC')) {
       startMatch('cpu');
       if (game.sfx) game.sfx.click();
+    } else if (input.wasPressed('KeyA')) {
+      startMatch('arcade');
+      if (game.sfx) game.sfx.click();
     }
     // v6: fighter select — 1/2/3/4 pick P1, 7/8/9/0 pick P2.
     const p1Keys = { Digit1: 'bara', Digit2: 'bayu', Digit3: 'srikandi', Digit4: 'garuda' };
@@ -349,9 +429,10 @@ function handleGlobalKeys() {
     for (const [code, id] of Object.entries(p2Keys)) {
       if (input.wasPressed(code)) pickFighters(game.picks.p1, id);
     }
-    // v7: T toggles the arena (ring / pasar malam) on the title screen.
+    // v8: T cycles the arena (ring / pasar malam / pantai) on the title screen.
     if (input.wasPressed('KeyT')) {
-      game.stage = game.stage === 'pasar' ? 'ring' : 'pasar';
+      const order = ['ring', 'pasar', 'pantai'];
+      game.stage = order[(order.indexOf(game.stage) + 1) % order.length];
       if (game.sfx) game.sfx.click();
     }
   } else if (game.phase === 'matchEnd') {
@@ -396,6 +477,7 @@ canvas.addEventListener('click', (e) => {
   if (game.phase === 'title') {
     if (inButton(p, game.buttons.twoP)) startMatch('2p');
     else if (inButton(p, game.buttons.cpu)) startMatch('cpu');
+    else if (inButton(p, game.buttons.arcade)) startMatch('arcade');
     else {
       // v6: click a fighter portrait to pick that slot.
       for (const b of Object.values(game.buttons)) {
@@ -426,7 +508,7 @@ function render() {
     ctx.scale(z, z);
     ctx.translate(-game.koZoomX, -game.koZoomY);
   }
-  drawStage(ctx, game.frame, game.stage);
+  drawStage(ctx, game.frame, game.stage, game.crowdExcite > 0 ? Math.min(1, game.crowdExcite / 45) : 0);
   // Motion-trail ghosts behind the fighters.
   for (const t of game.trails) {
     ctx.globalAlpha = 0.22 * Math.max(0, t.life / t.maxLife);
@@ -488,14 +570,14 @@ function loop() {
 }
 
 // Fighter picks (?p1=bara|bayu|srikandi|garuda&p2=...), arena
-// (?stage=ring|pasar) and deterministic screenshot poses (?shot=1..4).
+// (?stage=ring|pasar|pantai) and deterministic screenshot poses (?shot=1..4).
 // Picks apply before the shot pose, so a shot URL can feature any fighter
 // (e.g. ?p2=srikandi&shot=1).
 const params = new URLSearchParams(location.search);
 if (params.get('p1') || params.get('p2')) {
   pickFighters(params.get('p1'), params.get('p2'));
 }
-if (params.get('stage') === 'pasar' || params.get('stage') === 'ring') {
+if (['ring', 'pasar', 'pantai'].includes(params.get('stage'))) {
   game.stage = params.get('stage');
 }
 const shot = Number(params.get('shot') || 0);
@@ -509,28 +591,32 @@ window.__game = {
   start: (mode) => startMatch(mode || '2p'),
   pick: (p1, p2) => pickFighters(p1, p2),
   stage: (s) => {
-    if (s === 'pasar' || s === 'ring') game.stage = s;
+    if (['ring', 'pasar', 'pantai'].includes(s)) game.stage = s;
     return game.stage;
   },
+  arcade: () => (game.arcade ? { idx: game.arcade.idx, total: game.arcade.total, opponent: game.fighters[1].id, result: game.arcade.result } : null),
   fighters: () => Object.keys(FIGHTERS),
   cpu: (f, opp, frame) => cpuControl(f, opp, frame),
   snapshot: () => ({
     phase: game.phase,
     mode: game.mode,
     stage: game.stage,
+    arcade: game.arcade ? { idx: game.arcade.idx, total: game.arcade.total, opponent: game.fighters[1].id, result: game.arcade.result } : null,
     combo: { count: game.combo.count, attacker: game.combo.attacker ? game.combo.attacker.id : null },
+    crowdExcite: game.crowdExcite,
     round: game.round,
     timer: Math.ceil(game.timerFrames / 60),
     paused: game.paused,
     picks: { ...game.picks },
-    banner: game.banner ? { text: game.banner.text, sub: game.banner.sub || null } : null,
-    p1: { id: game.fighters[0].id, name: game.fighters[0].name, hp: game.fighters[0].hp, meter: game.fighters[0].meter, state: game.fighters[0].state, wins: game.fighters[0].wins, x: game.fighters[0].x, shadow: shadowMetrics(game.fighters[0]) },
-    p2: { id: game.fighters[1].id, name: game.fighters[1].name, hp: game.fighters[1].hp, meter: game.fighters[1].meter, state: game.fighters[1].state, wins: game.fighters[1].wins, x: game.fighters[1].x, shadow: shadowMetrics(game.fighters[1]) },
+    banner: game.banner ? { text: game.banner.text, sub: game.banner.sub || null, big: !!game.banner.big } : null,
+    p1: { id: game.fighters[0].id, name: game.fighters[0].name, hp: game.fighters[0].hp, meter: game.fighters[0].meter, state: game.fighters[0].state, attack: game.fighters[0].attack, wins: game.fighters[0].wins, x: game.fighters[0].x, shadow: shadowMetrics(game.fighters[0]) },
+    p2: { id: game.fighters[1].id, name: game.fighters[1].name, hp: game.fighters[1].hp, meter: game.fighters[1].meter, state: game.fighters[1].state, attack: game.fighters[1].attack, wins: game.fighters[1].wins, x: game.fighters[1].x, shadow: shadowMetrics(game.fighters[1]) },
     fx: {
       dmg: game.damageNumbers.length,
       dust: game.dust.length,
       trails: game.trails.length,
       rings: game.rings.length,
+      floatTexts: game.floatTexts.length,
       flash: +game.flash.toFixed(2),
       koZoom: +game.koZoom.toFixed(2),
     },

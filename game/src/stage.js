@@ -35,11 +35,17 @@ for (let row = 0; row < 5; row++) {
   }
 }
 
-export function drawStage(ctx, frame, stage) {
+export function drawStage(ctx, frame, stage, excite = 0) {
+  // v8: third arena — Pantai (sunset beach). Warm lantern light,
+  // string bulbs, food-stall awnings; the ring stays the default.
+  if (stage === 'pantai') {
+    drawPantai(ctx, frame, excite);
+    return;
+  }
   // v7: second arena — Pasar Malam (night market). Warm lantern light,
   // string bulbs, food-stall awnings; the ring stays the default.
   if (stage === 'pasar') {
-    drawPasar(ctx, frame);
+    drawPasar(ctx, frame, excite);
     return;
   }
   // Arena: dark blue-purple gradient.
@@ -59,9 +65,11 @@ export function drawStage(ctx, frame, stage) {
     ctx.fillRect(sx - 420, 0, 840, 480);
   }
 
-  // Crowd in the stands (behind the ring).
+  // Crowd in the stands (behind the ring). v8: when the crowd is excited
+  // (a special landed, a KO) they jump and wave — bigger bob, higher hop.
   for (const c of CROWD) {
-    const bob = Math.sin(frame * 0.04 + c.ph) * 1.5;
+    const bob = Math.sin(frame * 0.04 + c.ph) * (1.5 + excite * 7)
+      - (excite > 0 ? Math.abs(Math.sin(frame * 0.25 + c.ph)) * excite * 8 : 0);
     ctx.fillStyle = c.shirt;
     ctx.fillRect(c.x - 8, c.y + 4 + bob, 16, 22);
     ctx.fillStyle = c.skin;
@@ -135,7 +143,7 @@ function drawVignette(ctx) {
 // street fight, not a ring bout.
 const BULB_COLORS = ['#ffd23e', '#ff7a5c', '#7ac74f', '#ff9a3d', '#f5f2ea'];
 
-function drawPasar(ctx, frame) {
+function drawPasar(ctx, frame, excite = 0) {
   // Warm night sky.
   const sky = ctx.createLinearGradient(0, 0, 0, CFG.H);
   sky.addColorStop(0, '#1a0f2e');
@@ -182,7 +190,8 @@ function drawPasar(ctx, frame) {
 
   // Crowd in the stands (same seeded crowd as the ring).
   for (const c of CROWD) {
-    const bob = Math.sin(frame * 0.04 + c.ph) * 1.5;
+    const bob = Math.sin(frame * 0.04 + c.ph) * (1.5 + excite * 7)
+      - (excite > 0 ? Math.abs(Math.sin(frame * 0.25 + c.ph)) * excite * 8 : 0);
     ctx.fillStyle = c.shirt;
     ctx.fillRect(c.x - 8, c.y + 4 + bob, 16, 22);
     ctx.fillStyle = c.skin;
@@ -261,6 +270,184 @@ function drawPasar(ctx, frame) {
   ctx.font = 'bold 44px "Arial Black", Arial, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('★ PASAR MALAM ★', CFG.W / 2, 682);
+
+  drawVignette(ctx);
+}
+
+// v8: Pantai arena — a sunset beach fight. Dusk-purple sky melting into
+// an orange horizon, a low sun glittering on the sea, a perahu silhouette,
+// a palm tree and a beach umbrella, warm sand under the fighters and a
+// sandy apron. Same crowd (on the sand behind the fight), same ground line
+// (fighters stand at CFG.GROUND = 600), no ropes — a beach bout.
+const beachRand = mulberry32(20261130);
+const SHELLS = [];
+for (let i = 0; i < 26; i++) {
+  SHELLS.push({
+    x: 40 + beachRand() * 1200,
+    y: 566 + beachRand() * 66,
+    r: 2 + beachRand() * 3,
+    col: ['#f5f2ea', '#e8b48a', '#ffd23e', '#ff9a3d'][Math.floor(beachRand() * 4)],
+  });
+}
+
+function drawPantai(ctx, frame, excite = 0) {
+  // Sunset sky: dusk purple up top, orange at the horizon.
+  const sky = ctx.createLinearGradient(0, 0, 0, CFG.H);
+  sky.addColorStop(0, '#241a4d');
+  sky.addColorStop(0.45, '#7c2d12');
+  sky.addColorStop(0.72, '#ea580c');
+  sky.addColorStop(1, '#451a03');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, CFG.W, CFG.H);
+
+  // Low sun with a warm halo, glittering on the sea below.
+  const sun = ctx.createRadialGradient(880, 300, 10, 880, 300, 190);
+  sun.addColorStop(0, 'rgba(255,220,120,0.9)');
+  sun.addColorStop(0.35, 'rgba(255,170,60,0.45)');
+  sun.addColorStop(1, 'rgba(255,170,60,0)');
+  ctx.fillStyle = sun;
+  ctx.fillRect(880 - 190, 300 - 190, 380, 380);
+  ctx.fillStyle = '#ffd23e';
+  ctx.beginPath();
+  ctx.arc(880, 300, 52, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#fff3c4';
+  ctx.beginPath();
+  ctx.arc(880, 300, 38, 0, Math.PI * 2);
+  ctx.fill();
+
+  // The sea: a dark blue-purple band with wave lines and sun glints.
+  const sea = ctx.createLinearGradient(0, 380, 0, 560);
+  sea.addColorStop(0, '#1e3a5f');
+  sea.addColorStop(1, '#0f2040');
+  ctx.fillStyle = sea;
+  ctx.fillRect(0, 380, CFG.W, 180);
+  ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+  ctx.lineWidth = 2;
+  for (let w = 0; w < 4; w++) {
+    const wy = 410 + w * 34;
+    ctx.beginPath();
+    for (let x = 0; x <= CFG.W; x += 40) {
+      const yy = wy + Math.sin((x + frame * 1.2 + w * 90) * 0.02) * 4;
+      if (x === 0) ctx.moveTo(x, yy);
+      else ctx.lineTo(x, yy);
+    }
+    ctx.stroke();
+  }
+  // Sun glints on the water under the sun.
+  ctx.fillStyle = 'rgba(255,210,62,0.35)';
+  for (let i = 0; i < 5; i++) {
+    const gw = 90 - i * 12;
+    ctx.fillRect(880 - gw / 2, 396 + i * 30, gw, 5);
+  }
+
+  // Perahu (outrigger canoe) silhouette on the sea, left side.
+  ctx.fillStyle = '#0a0f1e';
+  ctx.beginPath();
+  ctx.moveTo(150, 470);
+  ctx.quadraticCurveTo(260, 492, 380, 470);
+  ctx.lineTo(360, 486);
+  ctx.quadraticCurveTo(260, 506, 170, 486);
+  ctx.closePath();
+  ctx.fill();
+  // Outrigger float and poles.
+  ctx.fillRect(240, 478, 120, 3);
+  ctx.fillRect(280, 470, 4, 12);
+  ctx.fillRect(330, 470, 4, 12);
+  ctx.fillStyle = '#0a0f1e';
+  ctx.beginPath();
+  ctx.ellipse(330, 488, 34, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // A small sail triangle.
+  ctx.beginPath();
+  ctx.moveTo(250, 470);
+  ctx.lineTo(250, 420);
+  ctx.lineTo(300, 470);
+  ctx.closePath();
+  ctx.fill();
+
+  // Palm tree on the right, dark against the sunset.
+  ctx.fillStyle = '#14100a';
+  ctx.beginPath();
+  ctx.moveTo(1150, 560);
+  ctx.quadraticCurveTo(1160, 420, 1180, 340);
+  ctx.lineTo(1192, 344);
+  ctx.quadraticCurveTo(1176, 430, 1168, 560);
+  ctx.closePath();
+  ctx.fill();
+  for (let i = 0; i < 6; i++) {
+    const a = -Math.PI * 0.15 - (i * Math.PI) / 7;
+    ctx.beginPath();
+    ctx.moveTo(1186, 344);
+    ctx.quadraticCurveTo(1186 + Math.cos(a) * 70, 344 + Math.sin(a) * 40 - 14, 1186 + Math.cos(a) * 110, 344 + Math.sin(a) * 70 + 26);
+    ctx.quadraticCurveTo(1186 + Math.cos(a) * 70, 344 + Math.sin(a) * 40 + 8, 1186, 344);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Beach umbrella on the left, striped red and cream.
+  ctx.fillStyle = '#3a2418';
+  ctx.fillRect(96, 420, 6, 140);
+  for (let i = 0; i < 6; i++) {
+    ctx.fillStyle = i % 2 === 0 ? '#e8442e' : '#f5f2ea';
+    ctx.beginPath();
+    ctx.moveTo(99, 420);
+    ctx.lineTo(99 - 60 + (i * 120) / 6, 470);
+    ctx.lineTo(99 - 60 + ((i + 1) * 120) / 6, 470);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Beach crowd: the seeded crowd, standing on the sand behind the fight.
+  let ci = 0;
+  for (const c of CROWD) {
+    if (ci % 3 !== 0) { ci++; continue; }
+    ci++;
+    const bob = Math.sin(frame * 0.04 + c.ph) * (1.5 + excite * 7)
+      - (excite > 0 ? Math.abs(Math.sin(frame * 0.25 + c.ph)) * excite * 8 : 0);
+    const cy = 512 + (ci % 2) * 24;
+    ctx.fillStyle = c.shirt;
+    ctx.fillRect(c.x - 8, cy + 4 + bob, 16, 22);
+    ctx.fillStyle = c.skin;
+    ctx.beginPath();
+    ctx.arc(c.x, cy + bob, c.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Warm sand floor (fighters stand on it; feet at CFG.GROUND = 600).
+  ctx.fillStyle = '#d9a05b';
+  ctx.fillRect(0, 560, CFG.W, 80);
+  ctx.fillStyle = 'rgba(255,255,255,0.25)';
+  ctx.fillRect(0, 560, CFG.W, 4);
+  // Wet sand band and shells.
+  ctx.fillStyle = 'rgba(120,70,20,0.25)';
+  ctx.fillRect(0, 600, CFG.W, 10);
+  for (const s of SHELLS) {
+    ctx.fillStyle = s.col;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Centre logo circle under the fighters.
+  ctx.strokeStyle = 'rgba(120,50,10,0.55)';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(640, 600, 72, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(120,50,10,0.45)';
+  ctx.font = 'bold 20px "Arial Black", Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('PANTAI', 640, 596);
+  ctx.fillText('SUNSET', 640, 618);
+
+  // Sandy apron with the PANTAI banner.
+  ctx.fillStyle = '#3d2c14';
+  ctx.fillRect(0, 640, CFG.W, 80);
+  ctx.fillStyle = '#ffd23e';
+  ctx.fillRect(0, 640, CFG.W, 6);
+  ctx.font = 'bold 44px "Arial Black", Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('★ PANTAI ★', CFG.W / 2, 682);
 
   drawVignette(ctx);
 }

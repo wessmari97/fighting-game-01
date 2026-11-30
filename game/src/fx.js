@@ -25,6 +25,13 @@ export function spawnRing(game, x, y, big) {
   game.rings.push({ x, y, r: 8, life: big ? 16 : 11, maxLife: big ? 16 : 11, big: !!big });
 }
 
+// v8: floating callout text (PARRY!, LEMPAR!, …) — big outlined words that
+// rise and fade like damage numbers.
+export function spawnFloatText(game, x, y, text, color) {
+  if (!game.floatTexts) game.floatTexts = [];
+  game.floatTexts.push({ x, y, text, color: color || '#ffd23e', life: 50, maxLife: 50 });
+}
+
 export function updateFx(game) {
   for (const d of game.damageNumbers) {
     d.y -= 1.4;
@@ -47,6 +54,13 @@ export function updateFx(game) {
   game.rings = game.rings.filter((r) => r.life > 0);
   for (const t of game.trails) t.life -= 1;
   game.trails = game.trails.filter((t) => t.life > 0);
+  if (game.floatTexts) {
+    for (const t of game.floatTexts) {
+      t.y -= 1.2;
+      t.life -= 1;
+    }
+    game.floatTexts = game.floatTexts.filter((t) => t.life > 0);
+  }
 }
 
 export function drawFx(ctx, game) {
@@ -86,6 +100,25 @@ export function drawFx(ctx, game) {
     ctx.fillStyle = d.big ? '#ff7a1a' : '#ffd23e';
     ctx.fillText(String(d.dmg), 0, 0);
     ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+  // Floating callout words (PARRY!, LEMPAR!) — pop in, rise, fade.
+  if (game.floatTexts) {
+    for (const t of game.floatTexts) {
+      const a = Math.max(0, t.life / t.maxLife);
+      const pop = t.life > t.maxLife - 5 ? 1 + (t.maxLife - t.life) * 0.05 : 1;
+      ctx.save();
+      ctx.translate(t.x, t.y);
+      ctx.scale(pop, pop);
+      ctx.globalAlpha = a;
+      ctx.font = 'bold 40px "Arial Black", Arial, sans-serif';
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = 'rgba(20,8,4,0.9)';
+      ctx.strokeText(t.text, 0, 0);
+      ctx.fillStyle = t.color;
+      ctx.fillText(t.text, 0, 0);
+      ctx.restore();
+    }
   }
   ctx.globalAlpha = 1;
 }

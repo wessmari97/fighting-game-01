@@ -198,7 +198,7 @@ export function drawFighter(ctx, f, frame) {
   // --- Torso: Srikandi wears a purple top with gold trim; the men fight
   // bare-chested, like the reference boxers. ---
   // Torso twists toward the opponent as a punch extends.
-  const twist = (f.state === 'punch' || f.state === 'special') && atk ? d * 8 * atkP : 0;
+  const twist = (f.state === 'punch' || f.state === 'special' || f.state === 'throw') && atk ? d * 8 * atkP : 0;
   const chestX = shX + twist;
   // Chest: rounded trapezoid, wide at the shoulders, narrow at the waist.
   ctx.fillStyle = f.female ? f.shorts : f.skin;
@@ -291,6 +291,12 @@ export function drawFighter(ctx, f, frame) {
     frontElbow = { x: sh.x + d * (14 + 26 * atkP), y: sh.y + 16 };
     backHand = { x: sh.x - d * 6, y: sh.y + 22 };
     backElbow = { x: sh.x - d * 16, y: sh.y + 12 };
+  } else if (f.state === 'throw' && atk) {
+    // Throw: both fists shoot forward together to grab the foe.
+    frontHand = { x: sh.x + d * (30 + 60 * atkP), y: sh.y + 2 };
+    frontElbow = { x: sh.x + d * 16, y: sh.y + 14 };
+    backHand = { x: sh.x + d * (26 + 52 * atkP), y: sh.y + 26 };
+    backElbow = { x: sh.x + d * 12, y: sh.y + 30 };
   } else if (f.state === 'special' && f.id === 'bara' && atk) {
     // Tiger rush: both fists forward, flame trail behind.
     frontHand = { x: sh.x + d * (30 + 70 * atkP), y: sh.y + 2 };
@@ -328,7 +334,7 @@ export function drawFighter(ctx, f, frame) {
     backElbow = { x: sh.x - d * 8, y: sh.y + 26 };
   }
   // Slimmer anime arms: thinner upper arms and forearms, gloves on.
-  const flex = (f.state === 'punch' || f.state === 'special') && atk ? 0.4 + 0.6 * atkP : 0.35;
+  const flex = (f.state === 'punch' || f.state === 'special' || f.state === 'throw') && atk ? 0.4 + 0.6 * atkP : 0.35;
   muscleLimb(ctx, sh.x, sh.y, frontElbow.x, frontElbow.y, 12 * limbK, flex, f.skin, f.skinDark, f.skinLight);
   muscleLimb(ctx, frontElbow.x, frontElbow.y, frontHand.x, frontHand.y, 10 * limbK, 0.5, f.skin, f.skinDark, f.skinLight);
   muscleLimb(ctx, sh.x, sh.y, backElbow.x, backElbow.y, 12 * limbK, 0.3, f.skin, f.skinDark, f.skinLight);
@@ -348,8 +354,19 @@ export function drawFighter(ctx, f, frame) {
     circ(ctx, hand.x + ux * 10, hand.y + uy * 10, 6.5, '#f5f2ea');
   }
 
+  // Throw grab: a gold swirl arc in front of the grabbing hands.
+  if (f.state === 'throw' && atk) {
+    ctx.strokeStyle = '#ffd23e';
+    ctx.globalAlpha = 0.85;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(frontHand.x + d * 12, frontHand.y, 26, -1.2, 1.2);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
   // Anime speed lines behind the extending fist on punches and specials.
-  if ((f.state === 'punch' || f.state === 'special') && atk && atkP > 0.3) {
+  if ((f.state === 'punch' || f.state === 'special' || f.state === 'throw') && atk && atkP > 0.3) {
     ctx.strokeStyle = 'rgba(255,255,255,0.75)';
     ctx.lineWidth = 3;
     for (let i = 0; i < 4; i++) {

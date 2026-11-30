@@ -34,31 +34,34 @@ export function setupShot(game, n) {
     p2.hp = 88; p2.dispHp = 88; p2.meter = 70;
     p1.wins = 0; p2.wins = 0;
   } else if (n === 2) {
-    // Hit: punch connects — impact flash on the struck fighter, spark burst,
-    // impact ring, floating damage number, small screen shake.
-    // v7: this shot is on the Pasar Malam arena (string lights, stalls).
+    // v8: diving air kick connects — P1 airborne in a kick pose, impact
+    // flash on the struck fighter, spark burst, impact ring, floating
+    // damage number, small screen shake. Still on the Pasar Malam arena
+    // (string lights, stalls), so the v7 arena checks keep passing.
     game.stage = 'pasar';
     game.phase = 'fight';
     game.round = 2;
     game.timerFrames = 31 * 60;
-    p1.x = 560; p1.y = CFG.GROUND; p1.dir = 1;
-    p1.state = 'punch'; p1.stateT = 6; p1.attack = 'punch'; p1.hasHit = true;
+    p1.x = 560; p1.y = CFG.GROUND - 90; p1.dir = 1; p1.grounded = false;
+    p1.state = 'kick'; p1.stateT = 8; p1.attack = 'airkick'; p1.hasHit = true;
     p1.hp = 74; p1.dispHp = 74; p1.meter = 45;
     p2.x = 700; p2.y = CFG.GROUND; p2.dir = -1;
-    p2.state = 'hit'; p2.stateT = 4; p2.hitstun = 11; p2.flash = 8; p2.vx = 4;
-    p2.hp = 93; p2.dispHp = 100; p2.meter = 88;
+    p2.state = 'hit'; p2.stateT = 4; p2.hitstun = 18; p2.flash = 8; p2.vx = 6;
+    p2.hp = 88; p2.dispHp = 100; p2.meter = 88;
     p1.wins = 1; p2.wins = 0;
-    spawnSparks(game, 660, CFG.GROUND - 110, 16, false);
+    spawnSparks(game, 680, CFG.GROUND - 100, 16, false);
     for (let i = 0; i < 4; i++) updateSparks(game);
-    spawnRing(game, 660, CFG.GROUND - 110, false);
-    spawnDamageNumber(game, 660, CFG.GROUND - 175, 7, false);
+    spawnRing(game, 680, CFG.GROUND - 100, false);
+    spawnDamageNumber(game, 680, CFG.GROUND - 165, 12, false);
     game.flash = 0.12;
-    game.shake = 3;
+    game.shake = 7;
     game.shakeX = 3;
     game.shakeY = -2;
   } else if (n === 3) {
     // Special: Bara's tiger rush with motion-trail ghosts, big spark burst,
     // impact ring, big damage number, heavy screen shake.
+    // v8: this shot is on the Pantai arena (sunset beach, perahu, palm).
+    game.stage = 'pantai';
     game.phase = 'fight';
     game.round = 2;
     game.timerFrames = 24 * 60;
