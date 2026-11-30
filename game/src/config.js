@@ -33,6 +33,13 @@ export const ATTACKS = {
     range: 170, damage: 22, kb: 12, hitstun: 24,
     height: 70, yOff: 108, meter: 0, hitstop: 10, shake: 14,
   },
+  // v9: second special — crouch + special at full meter. Slower to start,
+  // longer reach, heavier damage and knockback than the first special.
+  special2: {
+    startup: 14, active: 8, recover: 24,
+    range: 150, damage: 26, kb: 14, hitstun: 28,
+    height: 76, yOff: 100, meter: 0, hitstop: 12, shake: 16,
+  },
   // v8: air attacks — quick jab and a diving kick, aimed down at the
   // opponent (low yOff so they connect while descending onto the foe).
   airpunch: {

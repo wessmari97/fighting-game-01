@@ -22,6 +22,8 @@ export const FIGHTERS = {
     kickDamage: 11,
     specialName: 'Terjangan Harimau',
     specialColor: '#ff7a1a',
+    special2Name: 'Uppercut Api',
+    special2Color: '#ff5a2a',
   },
   bayu: {
     id: 'bayu',
@@ -40,6 +42,8 @@ export const FIGHTERS = {
     kickDamage: 12,
     specialName: 'Tendangan Bulan Sabit',
     specialColor: '#7fe3ff',
+    special2Name: 'Tendangan Putar Badai',
+    special2Color: '#38bdf8',
   },
   // v6: third fighter. Srikandi (Kipas/fan style): quickest feet, lighter
   // hits, golden fan special. Female anime fighter — long ponytail, purple
@@ -61,6 +65,8 @@ export const FIGHTERS = {
     kickDamage: 10,
     specialName: 'Sabetan Kipas Emas',
     specialColor: '#ffd23e',
+    special2Name: 'Kipas Ganda Emas',
+    special2Color: '#fbbf24',
     female: true,
   },
   // v7: fourth fighter. Garuda (Garuda style): a proud aerial striker —
@@ -83,6 +89,34 @@ export const FIGHTERS = {
     kickDamage: 11,
     specialName: 'Sayap Garuda',
     specialColor: '#ffb800',
+    special2Name: 'Sayap Badai',
+    special2Color: '#f59e0b',
+  },
+  // v9: fifth fighter. Dewi (Pencak style): the quickest fighter, a
+  // lightning-fast green-and-blue kit, a hair bun instead of a ponytail,
+  // and a leaf-whirlwind second special. Female anime fighter.
+  dewi: {
+    id: 'dewi',
+    name: 'DEWI',
+    style: 'Pencak',
+    color: '#22c55e', // green headband / trim
+    dark: '#14532d',
+    sash: '#1d4ed8', // blue sash
+    skin: '#b98a5e',
+    skinDark: '#8f6a42',
+    skinLight: '#d4a87a',
+    shorts: '#1d4ed8', // blue shorts; the green top is f.top below
+    top: '#16a34a', // green top (female: the torso uses f.top, not f.shorts)
+    glove: '#22c55e', // green gloves
+    speed: 4.9,
+    punchDamage: 6,
+    kickDamage: 10,
+    specialName: 'Tendangan Kilat',
+    specialColor: '#34d399',
+    special2Name: 'Pusaran Daun',
+    special2Color: '#a3e635',
+    female: true,
+    hair: 'bun',
   },
 };
 
@@ -148,7 +182,7 @@ export function updateFighter(f, opp, ctl, game) {
   }
 
   // Face the opponent whenever free to act.
-  if (f.state !== 'punch' && f.state !== 'kick' && f.state !== 'special' && f.state !== 'throw' && f.state !== 'hit') {
+  if (f.state !== 'punch' && f.state !== 'kick' && f.state !== 'special' && f.state !== 'special2' && f.state !== 'throw' && f.state !== 'hit') {
     f.dir = opp.x >= f.x ? 1 : -1;
   }
 
@@ -165,19 +199,19 @@ export function updateFighter(f, opp, ctl, game) {
     return;
   }
 
-  if (f.state === 'punch' || f.state === 'kick' || f.state === 'special' || f.state === 'throw') {
+  if (f.state === 'punch' || f.state === 'kick' || f.state === 'special' || f.state === 'special2' || f.state === 'throw') {
     const atk = ATTACKS[f.attack];
     f.stateT += 1;
-    // Special lunges forward while active.
-    if (f.attack === 'special' && f.stateT >= atk.startup && f.stateT < atk.startup + atk.active) {
+    // Specials lunge forward while active.
+    if ((f.attack === 'special' || f.attack === 'special2') && f.stateT >= atk.startup && f.stateT < atk.startup + atk.active) {
       f.x += f.dir * 8;
     }
     // Special start: dust kick + first motion-trail ghost.
-    if (f.attack === 'special' && f.stateT === atk.startup) {
+    if ((f.attack === 'special' || f.attack === 'special2') && f.stateT === atk.startup) {
       spawnDust(game, f.x, CFG.GROUND, 6);
     }
     // Motion trail: ghost snapshots every 2nd frame of the special's active window.
-    if (f.attack === 'special' && f.stateT >= atk.startup && f.stateT < atk.startup + atk.active && f.stateT % 2 === 0) {
+    if ((f.attack === 'special' || f.attack === 'special2') && f.stateT >= atk.startup && f.stateT < atk.startup + atk.active && f.stateT % 2 === 0) {
       game.trails.push({ ...f, life: 12, maxLife: 12 });
       if (game.trails.length > 14) game.trails.shift();
     }
@@ -213,7 +247,13 @@ export function updateFighter(f, opp, ctl, game) {
     if (ctl.crouch && ctl.punch && Math.abs(opp.x - f.x) < 95) startAttack(f, 'throw');
     else if (ctl.punch) startAttack(f, 'punch');
     else if (ctl.kick) startAttack(f, 'kick');
-    else if (ctl.special && f.meter >= CFG.METER_MAX) {
+    // v9: crouch + special at full meter is the second special — a
+    // heavier, longer-reach jurus. Plain special is checked after it.
+    else if (ctl.crouch && ctl.special && f.meter >= CFG.METER_MAX) {
+      f.meter = 0;
+      startAttack(f, 'special2');
+      if (game.sfx) game.sfx.special();
+    } else if (ctl.special && f.meter >= CFG.METER_MAX) {
       f.meter = 0;
       startAttack(f, 'special');
       if (game.sfx) game.sfx.special();
@@ -223,7 +263,7 @@ export function updateFighter(f, opp, ctl, game) {
     startAirAttack(f, ctl.punch ? 'airpunch' : 'airkick');
   }
 
-  if (f.state !== 'punch' && f.state !== 'kick' && f.state !== 'special' && f.state !== 'throw') {
+  if (f.state !== 'punch' && f.state !== 'kick' && f.state !== 'special' && f.state !== 'special2' && f.state !== 'throw') {
     if (!f.grounded) {
       f.state = 'jump';
     } else if (f.blocking) {
@@ -293,45 +333,83 @@ export function hurtbox(f) {
 // value, so the CPU plays identically every run — no Math.random, no clock,
 // no Date. This keeps replays and screenshots reproducible.
 export function detRand(frame, salt) {
-  let h = (frame * 2654435761 + salt * 40503 + 12345) >>> 0;
+  // v9 fix: the old version did the multiplies in float (h * 2246822519
+  // exceeds 2^53, losing low bits) and returned h / 2^32 with h still
+  // signed, so the output landed in [-0.5, 0.5) instead of [0, 1) — every
+  // CPU threshold was effectively +0.5 and Normal/Hard attacked on nearly
+  // every frame. Exact 32-bit multiplies + an unsigned return give a true
+  // uniform [0, 1) value, so the difficulty thresholds mean what they say.
+  let h = (Math.imul(frame, 2654435761) + Math.imul(salt, 40503) + 12345) >>> 0;
   h ^= h >>> 15;
-  h = (h * 2246822519) >>> 0;
+  h = Math.imul(h, 2246822519) >>> 0;
   h ^= h >>> 13;
-  return h / 4294967296;
+  return (h >>> 0) / 4294967296;
 }
+
+// v9: CPU difficulty — Easy hesitates (1 in 4 frames it does nothing),
+// Normal plays as before, Hard blocks more, strikes more often and uses
+// both specials. The params are thresholds on detRand, so the brain stays
+// fully deterministic at every difficulty.
+const CPU_LEVELS = {
+  easy: {
+    block: 0.25, jumpIn: 0.006, approachKick: 0.03, airKick: 0.2,
+    punch: 0.18, kick: 0.28, throw: 0.32, crouch: 0.4,
+    special: 0.25, special2: 0.12, hesitate: 0.25,
+  },
+  normal: {
+    block: 0.45, jumpIn: 0.012, approachKick: 0.06, airKick: 0.35,
+    punch: 0.28, kick: 0.42, throw: 0.5, crouch: 0.55,
+    special: 0.5, special2: 0.25, hesitate: 0,
+  },
+  hard: {
+    block: 0.6, jumpIn: 0.02, approachKick: 0.1, airKick: 0.5,
+    punch: 0.34, kick: 0.5, throw: 0.58, crouch: 0.62,
+    special: 0.7, special2: 0.4, hesitate: 0,
+  },
+};
 
 // Simple CPU brain: approach, strike in range, block sometimes, jump in.
 // Deterministic: every decision comes from detRand(frame, salt), so the
 // same game state at the same frame always produces the same control.
-export function cpuControl(f, opp, frame) {
+export function cpuControl(f, opp, frame, difficulty) {
+  const p = CPU_LEVELS[difficulty] || CPU_LEVELS.normal;
   const dist = Math.abs(opp.x - f.x);
   const ctl = { move: 0, jump: false, crouch: false, block: false, punch: false, kick: false, special: false };
-  const oppAttacking = opp.state === 'punch' || opp.state === 'kick' || opp.state === 'special';
+  const oppAttacking = opp.state === 'punch' || opp.state === 'kick' || opp.state === 'special' || opp.state === 'special2';
   if (f.state === 'hit' || f.state === 'ko') return ctl;
+  // Easy hesitates: a quarter of its frames it does nothing at all.
+  if (p.hesitate > 0 && detRand(frame, 199) < p.hesitate) return ctl;
   // Block a likely incoming hit.
-  if (oppAttacking && dist < 200 && detRand(frame, 11) < 0.45) {
+  if (oppAttacking && dist < 200 && detRand(frame, 11) < p.block) {
     ctl.block = true;
     return ctl;
   }
   // v8: diving kick while airborne and close to the foe.
-  if (!f.grounded && dist < 110 && detRand(frame, 101) < 0.35) {
+  if (!f.grounded && dist < 110 && detRand(frame, 101) < p.airKick) {
     ctl.kick = true;
     return ctl;
   }
   if (dist > 120) {
     ctl.move = opp.x > f.x ? 1 : -1;
-    if (detRand(frame, 23) < 0.012) ctl.jump = true;
+    if (detRand(frame, 23) < p.jumpIn) ctl.jump = true;
   } else if (dist > 70) {
     ctl.move = opp.x > f.x ? 1 : -1;
-    if (detRand(frame, 37) < 0.06) ctl.kick = true;
+    if (detRand(frame, 37) < p.approachKick) ctl.kick = true;
   } else {
     const r = detRand(frame, 53);
-    if (r < 0.28) ctl.punch = true;
-    else if (r < 0.42) ctl.kick = true;
-    else if (r < 0.5) { ctl.crouch = true; ctl.punch = true; } // v8: throw
-    else if (r < 0.55) ctl.crouch = true;
-    else if (r < 0.6) ctl.move = opp.x > f.x ? -1 : 1;
+    if (r < p.punch) ctl.punch = true;
+    else if (r < p.kick) ctl.kick = true;
+    else if (r < p.throw) { ctl.crouch = true; ctl.punch = true; } // v8: throw
+    else if (r < p.crouch) ctl.crouch = true;
+    else if (r < p.crouch + 0.05) ctl.move = opp.x > f.x ? -1 : 1;
   }
-  if (f.meter >= CFG.METER_MAX && dist < 200 && detRand(frame, 71) < 0.5) ctl.special = true;
+  // v9: second special — crouch + special at close range, rarer than the
+  // first special and only when the meter is full.
+  if (f.meter >= CFG.METER_MAX && dist < 160 && detRand(frame, 173) < p.special2) {
+    ctl.crouch = true;
+    ctl.special = true;
+  } else if (f.meter >= CFG.METER_MAX && dist < 200 && detRand(frame, 71) < p.special) {
+    ctl.special = true;
+  }
   return ctl;
 }

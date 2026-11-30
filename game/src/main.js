@@ -20,6 +20,7 @@ const game = {
   fighters: [makeFighter(FIGHTERS.bara, 440, 1), makeFighter(FIGHTERS.bayu, 840, -1)],
   picks: { p1: 'bara', p2: 'bayu' }, // v6: chosen fighters, changeable on title
   stage: 'ring', // v7: 'ring' | 'pasar' — arena, changeable on title (T) or ?stage=
+  difficulty: 'normal', // v9: CPU difficulty — 'easy' | 'normal' | 'hard', cycle with D
   combo: { attacker: null, count: 0, timer: 0 }, // v7: chained-hit counter
   floatTexts: [], // v8: PARRY! / LEMPAR! callout words
   crowdExcite: 0, // v8: frames the crowd jumps (a special landed, a KO)
@@ -59,10 +60,12 @@ const game = {
     selP1bayu: { x: 530, y: 584, w: 46, h: 46, pick: { slot: 'p1', id: 'bayu' }, hover: false },
     selP1srikandi: { x: 590, y: 584, w: 46, h: 46, pick: { slot: 'p1', id: 'srikandi' }, hover: false },
     selP1garuda: { x: 650, y: 584, w: 46, h: 46, pick: { slot: 'p1', id: 'garuda' }, hover: false },
+    selP1dewi: { x: 710, y: 584, w: 46, h: 46, pick: { slot: 'p1', id: 'dewi' }, hover: false },
     selP2bara: { x: 470, y: 640, w: 46, h: 46, pick: { slot: 'p2', id: 'bara' }, hover: false },
     selP2bayu: { x: 530, y: 640, w: 46, h: 46, pick: { slot: 'p2', id: 'bayu' }, hover: false },
     selP2srikandi: { x: 590, y: 640, w: 46, h: 46, pick: { slot: 'p2', id: 'srikandi' }, hover: false },
     selP2garuda: { x: 650, y: 640, w: 46, h: 46, pick: { slot: 'p2', id: 'garuda' }, hover: false },
+    selP2dewi: { x: 710, y: 640, w: 46, h: 46, pick: { slot: 'p2', id: 'dewi' }, hover: false },
   },
 };
 
@@ -160,7 +163,7 @@ function startMatch(mode) {
 
 // v8: arcade mode — a ladder of CPU bouts against the fighters P1 did not
 // pick, one round per bout. Win a bout to advance, lose one and the run ends.
-const ROSTER = ['bara', 'bayu', 'srikandi', 'garuda'];
+const ROSTER = ['bara', 'bayu', 'srikandi', 'garuda', 'dewi'];
 function startArcadeBout(idx) {
   const order = game.arcade.order;
   game.arcade.idx = idx;
@@ -361,7 +364,7 @@ function step() {
   const [p1, p2] = game.fighters;
   const c1 = readControls(input, P1_KEYS, 1, game.frame);
   const c2 = game.mode === 'cpu' || game.mode === 'arcade'
-    ? cpuControl(p2, p1, game.frame)
+    ? cpuControl(p2, p1, game.frame, game.difficulty)
     : readControls(input, P2_KEYS, 2, game.frame);
   updateFighter(p1, p2, c1, game);
   updateFighter(p2, p1, c2, game);
@@ -420,19 +423,25 @@ function handleGlobalKeys() {
       startMatch('arcade');
       if (game.sfx) game.sfx.click();
     }
-    // v6: fighter select — 1/2/3/4 pick P1, 7/8/9/0 pick P2.
-    const p1Keys = { Digit1: 'bara', Digit2: 'bayu', Digit3: 'srikandi', Digit4: 'garuda' };
-    const p2Keys = { Digit7: 'bara', Digit8: 'bayu', Digit9: 'srikandi', Digit0: 'garuda' };
+    // v6: fighter select — 1/2/3/4/5 pick P1, 7/8/9/0/- pick P2.
+    const p1Keys = { Digit1: 'bara', Digit2: 'bayu', Digit3: 'srikandi', Digit4: 'garuda', Digit5: 'dewi' };
+    const p2Keys = { Digit7: 'bara', Digit8: 'bayu', Digit9: 'srikandi', Digit0: 'garuda', Minus: 'dewi' };
     for (const [code, id] of Object.entries(p1Keys)) {
       if (input.wasPressed(code)) pickFighters(id, game.picks.p2);
     }
     for (const [code, id] of Object.entries(p2Keys)) {
       if (input.wasPressed(code)) pickFighters(game.picks.p1, id);
     }
-    // v8: T cycles the arena (ring / pasar malam / pantai) on the title screen.
+    // v8: T cycles the arena (ring / pasar malam / pantai / candi) on the title screen.
     if (input.wasPressed('KeyT')) {
-      const order = ['ring', 'pasar', 'pantai'];
+      const order = ['ring', 'pasar', 'pantai', 'candi'];
       game.stage = order[(order.indexOf(game.stage) + 1) % order.length];
+      if (game.sfx) game.sfx.click();
+    }
+    // v9: D cycles the CPU difficulty (easy / normal / hard) on the title screen.
+    if (input.wasPressed('KeyD')) {
+      const order = ['easy', 'normal', 'hard'];
+      game.difficulty = order[(order.indexOf(game.difficulty) + 1) % order.length];
       if (game.sfx) game.sfx.click();
     }
   } else if (game.phase === 'matchEnd') {
@@ -569,16 +578,19 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
-// Fighter picks (?p1=bara|bayu|srikandi|garuda&p2=...), arena
-// (?stage=ring|pasar|pantai) and deterministic screenshot poses (?shot=1..4).
+// Fighter picks (?p1=bara|bayu|srikandi|garuda|dewi&p2=...), arena
+// (?stage=ring|pasar|pantai|candi) and deterministic screenshot poses (?shot=1..4).
 // Picks apply before the shot pose, so a shot URL can feature any fighter
 // (e.g. ?p2=srikandi&shot=1).
 const params = new URLSearchParams(location.search);
 if (params.get('p1') || params.get('p2')) {
   pickFighters(params.get('p1'), params.get('p2'));
 }
-if (['ring', 'pasar', 'pantai'].includes(params.get('stage'))) {
+if (['ring', 'pasar', 'pantai', 'candi'].includes(params.get('stage'))) {
   game.stage = params.get('stage');
+}
+if (['easy', 'normal', 'hard'].includes(params.get('cpu'))) {
+  game.difficulty = params.get('cpu');
 }
 const shot = Number(params.get('shot') || 0);
 if (shot >= 1 && shot <= 4) {
@@ -591,16 +603,21 @@ window.__game = {
   start: (mode) => startMatch(mode || '2p'),
   pick: (p1, p2) => pickFighters(p1, p2),
   stage: (s) => {
-    if (['ring', 'pasar', 'pantai'].includes(s)) game.stage = s;
+    if (['ring', 'pasar', 'pantai', 'candi'].includes(s)) game.stage = s;
     return game.stage;
+  },
+  difficulty: (d) => {
+    if (['easy', 'normal', 'hard'].includes(d)) game.difficulty = d;
+    return game.difficulty;
   },
   arcade: () => (game.arcade ? { idx: game.arcade.idx, total: game.arcade.total, opponent: game.fighters[1].id, result: game.arcade.result } : null),
   fighters: () => Object.keys(FIGHTERS),
-  cpu: (f, opp, frame) => cpuControl(f, opp, frame),
+  cpu: (f, opp, frame, diff) => cpuControl(f, opp, frame, diff || game.difficulty),
   snapshot: () => ({
     phase: game.phase,
     mode: game.mode,
     stage: game.stage,
+    difficulty: game.difficulty,
     arcade: game.arcade ? { idx: game.arcade.idx, total: game.arcade.total, opponent: game.fighters[1].id, result: game.arcade.result } : null,
     combo: { count: game.combo.count, attacker: game.combo.attacker ? game.combo.attacker.id : null },
     crowdExcite: game.crowdExcite,

@@ -169,11 +169,14 @@ export function drawFighter(ctx, f, frame) {
     frontFoot = { x: hx + d * (30 + 78 * atkP), y: hipY + 6 };
   } else if (f.state === 'special' && f.id === 'bayu' && atk) {
     frontFoot = { x: hx + d * (30 + 110 * atkP), y: hipY - 10 };
+  } else if (f.state === 'special2' && f.id === 'bayu' && atk) {
+    // Bayu's second special is a spinning kick: the front leg snaps out high.
+    frontFoot = { x: hx + d * (30 + 100 * atkP), y: hipY - 24 };
   }
   const frontKnee = { x: (hx + frontFoot.x) / 2 + d * 6, y: (hipY + frontFoot.y) / 2 + 8 };
   const backKnee = { x: (hx + backFoot.x) / 2 - d * 6, y: (hipY + backFoot.y) / 2 + 8 };
   // Slimmer anime legs: thinner thighs and calves, bare feet.
-  const kickFlex = (f.state === 'kick' || (f.state === 'special' && f.id === 'bayu')) ? 0.35 + 0.65 * atkP : 0.25;
+  const kickFlex = (f.state === 'kick' || (f.state === 'special' && f.id === 'bayu') || (f.state === 'special2' && f.id === 'bayu')) ? 0.35 + 0.65 * atkP : 0.25;
   muscleLimb(ctx, hx, hipY, frontKnee.x, frontKnee.y, 15 * limbK, kickFlex, f.skin, f.skinDark, f.skinLight);
   muscleLimb(ctx, frontKnee.x, frontKnee.y, frontFoot.x, frontFoot.y, 11 * limbK, 0.45, f.skin, f.skinDark, f.skinLight);
   muscleLimb(ctx, hx, hipY, backKnee.x, backKnee.y, 15 * limbK, 0.2, f.skin, f.skinDark, f.skinLight);
@@ -198,10 +201,12 @@ export function drawFighter(ctx, f, frame) {
   // --- Torso: Srikandi wears a purple top with gold trim; the men fight
   // bare-chested, like the reference boxers. ---
   // Torso twists toward the opponent as a punch extends.
-  const twist = (f.state === 'punch' || f.state === 'special' || f.state === 'throw') && atk ? d * 8 * atkP : 0;
+  const twist = (f.state === 'punch' || f.state === 'special' || f.state === 'special2' || f.state === 'throw') && atk ? d * 8 * atkP : 0;
   const chestX = shX + twist;
   // Chest: rounded trapezoid, wide at the shoulders, narrow at the waist.
-  ctx.fillStyle = f.female ? f.shorts : f.skin;
+  // v9: a female fighter's top uses f.top when set (Dewi's green top over
+  // blue shorts); otherwise the shorts colour (Srikandi's purple).
+  ctx.fillStyle = f.female ? (f.top || f.shorts) : f.skin;
   ctx.beginPath();
   ctx.moveTo(chestX - 23, shY - 4);
   ctx.quadraticCurveTo(chestX - 26, shY + 22, chestX - 16, hipY + 2);
@@ -304,6 +309,20 @@ export function drawFighter(ctx, f, frame) {
     backHand = { x: sh.x + d * (24 + 56 * atkP), y: sh.y + 26 };
     backElbow = { x: sh.x + d * 12, y: sh.y + 30 };
     drawFlames(ctx, f, frame);
+  } else if (f.state === 'special2' && atk) {
+    // Second special: both fists drive forward together — except Bara's
+    // Uppercut Api, whose front fist rises instead.
+    if (f.id === 'bara') {
+      frontHand = { x: sh.x + d * (20 + 30 * atkP), y: sh.y - 56 * atkP };
+      frontElbow = { x: sh.x + d * 16, y: sh.y - 20 };
+      backHand = { x: sh.x + d * 10, y: sh.y + 24 };
+      backElbow = { x: sh.x - d * 8, y: sh.y + 28 };
+    } else {
+      frontHand = { x: sh.x + d * (30 + 66 * atkP), y: sh.y + 2 };
+      frontElbow = { x: sh.x + d * 16, y: sh.y + 14 };
+      backHand = { x: sh.x + d * (24 + 52 * atkP), y: sh.y + 26 };
+      backElbow = { x: sh.x + d * 12, y: sh.y + 30 };
+    }
   } else if (f.state === 'block') {
     frontHand = { x: sh.x + d * 26, y: sh.y - 6 };
     frontElbow = { x: sh.x + d * 20, y: sh.y + 18 };
@@ -321,10 +340,11 @@ export function drawFighter(ctx, f, frame) {
     backHand = { x: sh.x - d * 30, y: sh.y + 24 };
     backElbow = { x: sh.x - d * 16, y: sh.y + 26 };
   } else if (f.state === 'win') {
+    // v9 victory pose: BOTH fists raised high, not just one.
     frontHand = { x: sh.x + d * 10, y: sh.y - 62 };
     frontElbow = { x: sh.x + d * 18, y: sh.y - 30 };
-    backHand = { x: sh.x - d * 14, y: sh.y + 24 };
-    backElbow = { x: sh.x - d * 22, y: sh.y + 14 };
+    backHand = { x: sh.x - d * 18, y: sh.y - 48 };
+    backElbow = { x: sh.x - d * 24, y: sh.y - 16 };
   } else {
     // Guard stance (idle / walk / crouch / jump).
     const guardBob = Math.sin(frame * 0.08) * 3;
@@ -334,7 +354,7 @@ export function drawFighter(ctx, f, frame) {
     backElbow = { x: sh.x - d * 8, y: sh.y + 26 };
   }
   // Slimmer anime arms: thinner upper arms and forearms, gloves on.
-  const flex = (f.state === 'punch' || f.state === 'special' || f.state === 'throw') && atk ? 0.4 + 0.6 * atkP : 0.35;
+  const flex = (f.state === 'punch' || f.state === 'special' || f.state === 'special2' || f.state === 'throw') && atk ? 0.4 + 0.6 * atkP : 0.35;
   muscleLimb(ctx, sh.x, sh.y, frontElbow.x, frontElbow.y, 12 * limbK, flex, f.skin, f.skinDark, f.skinLight);
   muscleLimb(ctx, frontElbow.x, frontElbow.y, frontHand.x, frontHand.y, 10 * limbK, 0.5, f.skin, f.skinDark, f.skinLight);
   muscleLimb(ctx, sh.x, sh.y, backElbow.x, backElbow.y, 12 * limbK, 0.3, f.skin, f.skinDark, f.skinLight);
@@ -366,7 +386,7 @@ export function drawFighter(ctx, f, frame) {
   }
 
   // Anime speed lines behind the extending fist on punches and specials.
-  if ((f.state === 'punch' || f.state === 'special' || f.state === 'throw') && atk && atkP > 0.3) {
+  if ((f.state === 'punch' || f.state === 'special' || f.state === 'special2' || f.state === 'throw') && atk && atkP > 0.3) {
     ctx.strokeStyle = 'rgba(255,255,255,0.75)';
     ctx.lineWidth = 3;
     for (let i = 0; i < 4; i++) {
@@ -453,33 +473,117 @@ export function drawFighter(ctx, f, frame) {
     }
   }
 
+  // v9: second-special effects, one per fighter, in the second special's
+  // own colour.
+  if (f.state === 'special2' && atk) {
+    if (f.id === 'bara') {
+      // Uppercut Api: flame burst around the rising fist.
+      for (let i = 0; i < 5; i++) {
+        const fx0 = frontHand.x + (i - 2) * 14;
+        const fy0 = frontHand.y - 6 - (i % 2) * 10;
+        circ(ctx, fx0, fy0, 12 - i, i % 2 === 0 ? '#ff5a2a' : '#ffd23e');
+      }
+    } else if (f.id === 'bayu') {
+      // Tendangan Putar Badai: storm-blue crescent arcs around the spin.
+      ctx.strokeStyle = f.special2Color;
+      ctx.globalAlpha = 0.8;
+      ctx.lineWidth = 5;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.arc(f.x, hipY, 70 + i * 22, frame * 0.3 + i, frame * 0.3 + i + 1.8);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    } else if (f.id === 'srikandi') {
+      // Kipas Ganda Emas: an open fan at each hand.
+      for (const hand of [frontHand, backHand]) {
+        ctx.fillStyle = f.special2Color;
+        ctx.globalAlpha = 0.9;
+        ctx.beginPath();
+        ctx.moveTo(hand.x, hand.y);
+        ctx.arc(hand.x, hand.y, 26, d > 0 ? -Math.PI / 2 : Math.PI / 2, d > 0 ? Math.PI / 2 : Math.PI * 1.5);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    } else if (f.id === 'garuda') {
+      // Sayap Badai: wider wing arcs in storm gold, more feathers.
+      ctx.strokeStyle = f.special2Color;
+      ctx.globalAlpha = 0.85;
+      ctx.lineWidth = 7;
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.arc(sh.x - d * side * 10, sh.y + 10, 88, side > 0 ? -2.2 : -0.9, side > 0 ? -0.6 : 0.9);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      for (let i = 0; i < 9; i++) {
+        const a = frame * 0.2 + (i * Math.PI * 2) / 9;
+        const px = f.x + Math.cos(a) * 108;
+        const py = f.y - 100 + Math.sin(a) * 66;
+        ctx.fillStyle = i % 2 === 0 ? '#f59e0b' : '#fde68a';
+        ctx.beginPath();
+        ctx.ellipse(px, py, 10, 4, a, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (f.id === 'dewi') {
+      // Pusaran Daun: green leaves orbiting the fighter.
+      for (let i = 0; i < 8; i++) {
+        const a = frame * 0.22 + (i * Math.PI) / 4;
+        const px = f.x + Math.cos(a) * 90;
+        const py = f.y - 100 + Math.sin(a) * 56;
+        ctx.fillStyle = i % 2 === 0 ? '#a3e635' : '#4ade80';
+        ctx.beginPath();
+        ctx.ellipse(px, py, 10, 5, a, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
   // --- Head: anime style (wibu) — big eyes, spiky hair, headband ---
   const hx2 = shX + lean * 0.4;
   // Face.
   circ(ctx, hx2, headY, 20, f.skin);
   if (f.female) {
-    // Srikandi: long ponytail flowing behind, tied with a gold band,
-    // plus a short fringe — no spiky crown.
-    ctx.fillStyle = f.dark;
-    ctx.beginPath();
-    ctx.arc(hx2, headY - 2, 20, Math.PI * 1.05, Math.PI * 1.95);
-    ctx.closePath();
-    ctx.fill();
-    const sway = Math.sin(frame * 0.15) * 6;
-    ctx.beginPath();
-    ctx.moveTo(hx2 - d * 12, headY - 14);
-    ctx.quadraticCurveTo(hx2 - d * 44, headY - 6 + sway, hx2 - d * 40, headY + 52 + sway);
-    ctx.quadraticCurveTo(hx2 - d * 30, headY + 66 + sway, hx2 - d * 22, headY + 46);
-    ctx.quadraticCurveTo(hx2 - d * 18, headY + 8, hx2 - d * 12, headY - 14);
-    ctx.closePath();
-    ctx.fill();
-    // Gold hair tie where the ponytail starts.
-    circ(ctx, hx2 - d * 16, headY - 8, 5, f.sash);
-    // Fringe: three short points across the forehead.
-    ctx.beginPath();
-    ctx.moveTo(hx2 - 14, headY - 12); ctx.lineTo(hx2 - 8, headY + 2); ctx.lineTo(hx2 - 2, headY - 12); ctx.closePath();
-    ctx.moveTo(hx2 + 2, headY - 12); ctx.lineTo(hx2 + 8, headY + 2); ctx.lineTo(hx2 + 14, headY - 12); ctx.closePath();
-    ctx.fill();
+    // v9: Dewi wears a tight bun instead of Srikandi's long ponytail.
+    if (f.hair === 'bun') {
+      ctx.fillStyle = f.dark;
+      ctx.beginPath();
+      ctx.arc(hx2, headY - 2, 20, Math.PI * 1.05, Math.PI * 1.95);
+      ctx.closePath();
+      ctx.fill();
+      // The bun: a dark knot at the back of the head, tied with a blue band.
+      circ(ctx, hx2 - d * 18, headY - 10, 9, f.dark);
+      circ(ctx, hx2 - d * 18, headY - 10, 4, f.sash);
+      // Fringe: three short points across the forehead.
+      ctx.beginPath();
+      ctx.moveTo(hx2 - 14, headY - 12); ctx.lineTo(hx2 - 8, headY + 2); ctx.lineTo(hx2 - 2, headY - 12); ctx.closePath();
+      ctx.moveTo(hx2 + 2, headY - 12); ctx.lineTo(hx2 + 8, headY + 2); ctx.lineTo(hx2 + 14, headY - 12); ctx.closePath();
+      ctx.fill();
+    } else {
+      // Srikandi: long ponytail flowing behind, tied with a gold band,
+      // plus a short fringe — no spiky crown.
+      ctx.fillStyle = f.dark;
+      ctx.beginPath();
+      ctx.arc(hx2, headY - 2, 20, Math.PI * 1.05, Math.PI * 1.95);
+      ctx.closePath();
+      ctx.fill();
+      const sway = Math.sin(frame * 0.15) * 6;
+      ctx.beginPath();
+      ctx.moveTo(hx2 - d * 12, headY - 14);
+      ctx.quadraticCurveTo(hx2 - d * 44, headY - 6 + sway, hx2 - d * 40, headY + 52 + sway);
+      ctx.quadraticCurveTo(hx2 - d * 30, headY + 66 + sway, hx2 - d * 22, headY + 46);
+      ctx.quadraticCurveTo(hx2 - d * 18, headY + 8, hx2 - d * 12, headY - 14);
+      ctx.closePath();
+      ctx.fill();
+      // Gold hair tie where the ponytail starts.
+      circ(ctx, hx2 - d * 16, headY - 8, 5, f.sash);
+      // Fringe: three short points across the forehead.
+      ctx.beginPath();
+      ctx.moveTo(hx2 - 14, headY - 12); ctx.lineTo(hx2 - 8, headY + 2); ctx.lineTo(hx2 - 2, headY - 12); ctx.closePath();
+      ctx.moveTo(hx2 + 2, headY - 12); ctx.lineTo(hx2 + 8, headY + 2); ctx.lineTo(hx2 + 14, headY - 12); ctx.closePath();
+      ctx.fill();
+    }
   } else {
     // Spiky anime hair: a cap over the crown plus triangles fanning upward,
     // in the fighter's dark colour; the headband covers the spike bases.
@@ -556,6 +660,20 @@ export function drawFighter(ctx, f, frame) {
   ctx.stroke();
   ctx.globalAlpha = 1;
 
+  // v9: victory pose extras — gold stars orbiting the champion's head and
+  // a golden glow ring on the ground under their feet.
+  if (f.state === 'win') {
+    ctx.strokeStyle = 'rgba(255,210,62,0.55)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.ellipse(f.x, CFG.GROUND + 8, 64, 12, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    for (let i = 0; i < 3; i++) {
+      const a = frame * 0.1 + (i * Math.PI * 2) / 3;
+      drawStar(ctx, f.x + Math.cos(a) * 70, f.y - 200 + Math.sin(a) * 30, 9, '#ffd23e');
+    }
+  }
+
   // Hit flash: a tight white wash over the torso, never hiding the fighter.
   // Stronger on fresh hits, with a red edge on heavy hits.
   if (f.flash > 0) {
@@ -588,15 +706,32 @@ function drawFlames(ctx, f, frame) {
   ctx.globalAlpha = 1;
 }
 
+// v9: a small four-point gold star (victory sparkle above the champion).
+function drawStar(ctx, x, y, r, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x, y - r);
+  ctx.lineTo(x + r * 0.28, y - r * 0.28);
+  ctx.lineTo(x + r, y);
+  ctx.lineTo(x + r * 0.28, y + r * 0.28);
+  ctx.lineTo(x, y + r);
+  ctx.lineTo(x - r * 0.28, y + r * 0.28);
+  ctx.lineTo(x - r, y);
+  ctx.lineTo(x - r * 0.28, y - r * 0.28);
+  ctx.closePath();
+  ctx.fill();
+}
+
 function drawDown(ctx, f, frame) {
   const d = f.dir;
   const x = f.x;
   const y = CFG.GROUND;
   const limbK = f.female ? 0.85 : 1; // slimmer anime limbs for Srikandi
-  // Lying body: chest horizontal; Srikandi wears her purple top, the men
-  // lie bare-chested with pecs and abs visible. Shorts, gloves, limbs sprawled.
-  // Torso: chest plate (top for Srikandi, pecs for the men).
-  ctx.fillStyle = f.female ? f.shorts : f.skin;
+  // Lying body: chest horizontal; Srikandi wears her purple top, Dewi her
+  // green top, the men lie bare-chested with pecs and abs visible. Shorts,
+  // gloves, limbs sprawled.
+  // Torso: chest plate (top for the women, pecs for the men).
+  ctx.fillStyle = f.female ? (f.top || f.shorts) : f.skin;
   ctx.beginPath();
   ctx.ellipse(x - d * 15, y - 18, 52, 17, 0, 0, Math.PI * 2);
   ctx.fill();
@@ -648,14 +783,20 @@ function drawDown(ctx, f, frame) {
   ctx.closePath();
   ctx.fill();
   if (f.female) {
-    // Srikandi's long hair spread on the canvas behind her head.
-    ctx.beginPath();
-    ctx.ellipse(x - d * 118, y - 14, 26, 10, -0.4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(x - d * 104, y - 2, 20, 8, 0.3, 0, Math.PI * 2);
-    ctx.fill();
-    circ(ctx, x - d * 100, y - 22, 5, f.sash); // gold hair tie
+    if (f.hair === 'bun') {
+      // Dewi's bun, resting on the canvas behind her head.
+      circ(ctx, x - d * 100, y - 22, 9, f.dark);
+      circ(ctx, x - d * 100, y - 22, 4, f.sash);
+    } else {
+      // Srikandi's long hair spread on the canvas behind her head.
+      ctx.beginPath();
+      ctx.ellipse(x - d * 118, y - 14, 26, 10, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(x - d * 104, y - 2, 20, 8, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      circ(ctx, x - d * 100, y - 22, 5, f.sash); // gold hair tie
+    }
   } else {
     // Anime spikes on the downed head.
     ctx.beginPath();

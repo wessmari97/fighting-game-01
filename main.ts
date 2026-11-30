@@ -1,9 +1,11 @@
 // Silat Street — entry program for the make.fun two-player fighting game bounty.
-// v8: air attacks (air punch, diving air kick), parry and throw, third arena
-// Pantai, arcade ladder mode, crowd excitement and a bigger FIGHT! banner;
-// v7's Garuda, Pasar Malam and combo counter; v6's Srikandi, deterministic
-// CPU and match-point callouts; v5's full anime bodies, v4's ring and the run
-// fix kept, gameplay unchanged except the new moves and the arcade mode.
+// v9: fifth fighter Dewi, a second special per fighter, fourth arena Candi,
+// CPU difficulty (easy/normal/hard) and victory poses; v8's air attacks,
+// parry and throw, Pantai, arcade ladder, crowd excitement and bigger
+// FIGHT! banner; v7's Garuda, Pasar Malam and combo counter; v6's Srikandi,
+// deterministic CPU and match-point callouts; v5's full anime bodies, v4's
+// ring and the run fix kept, gameplay unchanged except the new moves and
+// the arcade mode.
 // Run with: node main.ts (Node 22 runs this erasable TypeScript as-is,
 // no build step, no install.) Outside the grader, MAKEFUN_OUTPUT_DIR
 // stands in for /output.
@@ -47,4 +49,4 @@ const dossier = buildDossier(out, {
 writeFileSync(join(out, 'dossier.json'), dossier);
 const shots = JSON.parse(new TextDecoder().decode(dossier)).images?.length ?? 0;
 if (shots !== 4) throw new Error(`expected 4 screenshots in the dossier, got ${shots}`);
-console.log(`Silat Street v8: wrote ${out}/dossier.json (${dossier.length} bytes, ${shots} screenshots)`);
+console.log(`Silat Street v9: wrote ${out}/dossier.json (${dossier.length} bytes, ${shots} screenshots)`);

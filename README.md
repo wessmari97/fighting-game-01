@@ -173,6 +173,40 @@ and waves** when a special lands or a KO happens, and a bigger, more
 dramatic `FIGHT!` banner. Ring, HUD, effects, the v7 combo counter and the
 `main.ts` run fix are unchanged.
 
+## v9 fifth fighter, second specials, Candi, CPU difficulty, victory poses (new)
+
+**Dewi** joins the roster: a female anime fighter in green and blue (fast
+Pencak style, tight bun tied with a blue band, green top over blue shorts,
+green gloves), with her own special — **Tendangan Kilat**, a lightning kick
+with mint arcs — and her own second special, **Pusaran Daun**, a swirl of
+orbiting green leaves. Pick her on the title screen (click a portrait, or
+keys 1/2/3/4/5 for P1 and 7/8/9/0/- for P2) or with `?p1=&p2=` in the URL.
+**Second specials**: every fighter gets a second jurus, fired by crouching
+(S / `↓`) and pressing special (J / `,`) at full meter — Bara **Uppercut
+Api** (26 damage, a rising flame uppercut), Bayu **Tendangan Putar Badai**
+(a spinning storm kick), Srikandi **Kipas Ganda Emas** (twin golden fans),
+Garuda **Sayap Badai** (wider storm-gold wings), Dewi **Pusaran Daun** —
+each with its own pose, effects and a floating name callout in its own
+colour, and a HUD hint under the meter when it is ready. A fourth arena,
+**Candi**, joins the ring, Pasar Malam and Pantai: a temple courtyard at
+dawn — indigo sky melting into a rose-and-gold horizon, a rising sun behind
+a split gate (candi bentar) with a mountain behind it, drifting mist, a
+seated stone statue, flickering torches, the crowd on stone steps, a mossy
+stone floor and a dark-stone CANDI apron — switch arenas on the title
+screen with T (ring / pasar malam / pantai / candi) or with
+`?stage=candi`; shot 1 now debuts Dewi on Candi. **CPU difficulty**: Easy /
+Normal / Hard on the title screen (key D, or `?cpu=` in the URL) — Easy
+hesitates on a quarter of its frames, Hard blocks more, strikes more often
+and uses both specials; the difficulty shows in the HUD in CPU and arcade
+modes. The arcade ladder is now **4 bouts** (all four fighters you did not
+pick). **Victory poses**: the winner raises both fists, with gold stars
+orbiting their head and a golden glow ring under their feet. Also fixed in
+v9: `detRand` used to return values in [-0.5, 0.5) instead of [0, 1), so
+every CPU threshold was effectively +0.5 and Normal/Hard attacked on nearly
+every frame — it now uses exact 32-bit multiplies and an unsigned return,
+so the difficulty thresholds mean what they say. Ring, HUD, effects, the v8
+moves and the `main.ts` run fix are unchanged.
+
 ## Files
 
 - `game/index.html`, `game/style.css` — page and canvas chrome.
@@ -181,19 +215,21 @@ dramatic `FIGHT!` banner. Ring, HUD, effects, the v7 combo counter and the
 - `game/src/fighters.js` — fighter definitions, state machine, CPU brain.
 - `game/src/stage.js` — the arenas: the boxing ring (crowd, ropes, corner
   posts, canvas floor, SILAT STREET apron), Pasar Malam (string lights,
-  food stalls, lanterns, stone floor, PASAR MALAM apron) and Pantai
+  food stalls, lanterns, stone floor, PASAR MALAM apron), Pantai
   (sunset sky, glittering sea, perahu, palm tree, beach umbrella, warm
-  sand, PANTAI apron), seeded and deterministic; the crowd jumps when
-  excited (a special, a KO).
+  sand, PANTAI apron) and Candi (dawn sky, split gate, mountain, mist,
+  statue, torches, stone steps, mossy stone floor, CANDI apron), seeded
+  and deterministic; the crowd jumps when excited (a special, a KO).
 - `game/src/combat.js` — hit resolution, meter, hit-stop, sparks, KO,
   parry and throw resolution.
 - `game/src/fx.js` — v2 visual effects: damage numbers, dust, impact rings,
   floating callout words (`PARRY!`, `LEMPAR!`).
 - `game/src/render.js` — procedural anime fighter drawing (big eyes, spiky
   hair, cel outlines, slim limbs, anger mark, speed lines), dynamic shadows,
-  rim-light, effects.
+  rim-light, effects, second-special effects and victory poses.
 - `game/src/hud.js` — health bars, fighter portraits, timer, round pips,
-  meters, banners, D-pad and action-button hints.
+  meters, banners, D-pad and action-button hints, second-special hints and
+  the CPU difficulty label.
 - `game/src/audio.js` — synthesized WebAudio sounds, no audio files.
 - `game/src/shots.js` — deterministic screenshot poses (`?shot=1..4`).
 - `game/src/main.js` — game loop and state machine.
@@ -204,9 +240,10 @@ dramatic `FIGHT!` banner. Ring, HUD, effects, the v7 combo counter and the
 
 Rendered from the game's own code with Playwright (1280×720 JPEG):
 
-1. `1-muscle.jpg` — Garuda vs Srikandi in guard stance: slim cel-shaded anime
-   bodies, big eyes, Garuda's gold wing crest and Srikandi's long ponytail,
-   shorts, gloves, headbands, shadows, ring ropes and crowd behind them.
+1. `1-muscle.jpg` — Dewi vs Garuda in guard stance on the Candi arena:
+   slim cel-shaded anime bodies, big eyes, Dewi's green top, blue shorts,
+   green gloves and bun, Garuda's gold wing crest, the dawn sky, the split
+   gate, torches, statue, mist and crowd on stone steps behind them.
 2. `2-punch.jpg` — a diving air kick connects on the Pasar Malam arena:
    Bara airborne in a kick pose, speed lines, impact flash, spark burst,
    impact ring, floating damage number, screen shake, string lights and
@@ -215,7 +252,8 @@ Rendered from the game's own code with Playwright (1280×720 JPEG):
    ghosts, big spark burst, impact ring, big damage number, heavy screen
    shake, the setting sun and the sea behind them.
 4. `4-ko.jpg` — the KO moment: "K.O.!" banner, slow-mo zoom on the downed
-   fighter, dust settling around him.
+   fighter, dust settling around him, the winner in a victory pose with
+   both fists raised, gold stars orbiting and a glow ring under his feet.
 
 ## Development
 
@@ -225,7 +263,7 @@ locally, serve `game/` with any static server (for example
 
 Deterministic screenshots (`?shot=1..4`) and the Playwright gameplay tests
 live in the workspace as `fighting-shots.mjs` and `fighting-tests.mjs`; both
-serve `game/` on a local port and drive the real keyboard. All 82 gameplay
+serve `game/` on a local port and drive the real keyboard. All 99 gameplay
 tests pass with zero JavaScript errors (19 from v1 plus 5 v2 effect checks:
 shadow scale, landing dust, damage numbers, motion trail, KO zoom — plus 6
 v3 muscle checks that sample the canvas for chest skin, glove and shorts
@@ -239,7 +277,13 @@ v8 checks for the air punch and air kick, the air kick's damage, the parry,
 the throw, its damage and its block-beating, the Pantai arena URL and T
 cycle and renders, the arcade ladder's start, advance, game over and
 champion, the crowd excitement on a KO, and the air-kick and Pantai
-renders), and `main.ts` run twice produces a byte-identical `dossier.json`.
+renders, plus 16 v9 checks for Dewi's hook, key-5 and URL picks and her
+renders, the Candi arena URL and renders, the CPU difficulty hook and its
+aggression ordering (easy 238 < normal 477 < hard 543 attack frames of 600),
+Bara's second special firing and dealing 26 damage, Bayu's second special
+firing, and the victory pose raising both fists, plus one extra T-cycle
+check for the fourth arena), and `main.ts` run twice produces a
+byte-identical `dossier.json`.
 
 ## License
 

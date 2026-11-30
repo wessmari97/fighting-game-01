@@ -140,12 +140,16 @@ function resolveAttack(att, def, game) {
   def.crouching = false;
   def.vx = att.dir * atk.kb;
   def.x += def.vx;
-  const big = att.attack === 'special';
+  const big = att.attack === 'special' || att.attack === 'special2';
   spawnSparks(game, hitX, hitY, big ? 28 : 16, big);
   spawnRing(game, hitX, hitY, big);
   spawnDamageNumber(game, hitX, hitY - 34, totalDmg, big);
   // v8: a throw announces itself, and a special landing fires the crowd up.
   if (isThrow) spawnFloatText(game, hitX, hitY - 60, 'LEMPAR!', '#ffd23e');
+  // v9: the second special announces its own name in its own colour.
+  if (att.attack === 'special2') {
+    spawnFloatText(game, hitX, hitY - 60, `${att.special2Name.toUpperCase()}!`, att.special2Color);
+  }
   if (big && game.crowdExcite !== undefined) game.crowdExcite = Math.max(game.crowdExcite, 30);
   // Impact flash: full-screen wash, stronger on specials.
   game.flash = Math.max(game.flash || 0, big ? 0.35 : 0.12);

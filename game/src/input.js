@@ -64,7 +64,7 @@ export const GAME_KEYS = new Set([
   'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
   'KeyK', 'KeyL', 'Comma', 'Period',
   'KeyP', 'KeyR', 'KeyM', 'KeyC', 'Enter', 'Space', 'Escape',
-  'Digit1', 'Digit2', 'Digit3', 'Digit7', 'Digit8', 'Digit9', // v6 fighter select
+  'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', // v6 fighter select, v9: 5th fighter
 ]);
 
 // Per-player control mapping.

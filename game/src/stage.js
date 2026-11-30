@@ -36,6 +36,12 @@ for (let row = 0; row < 5; row++) {
 }
 
 export function drawStage(ctx, frame, stage, excite = 0) {
+  // v9: fourth arena — Candi (a temple courtyard at dawn). Stone gates,
+  // a statue, torches and mist; the ring stays the default.
+  if (stage === 'candi') {
+    drawCandi(ctx, frame, excite);
+    return;
+  }
   // v8: third arena — Pantai (sunset beach). Warm lantern light,
   // string bulbs, food-stall awnings; the ring stays the default.
   if (stage === 'pantai') {
@@ -134,6 +140,193 @@ function drawVignette(ctx) {
   v.addColorStop(1, 'rgba(0,0,0,0.38)');
   ctx.fillStyle = v;
   ctx.fillRect(0, 0, CFG.W, CFG.H);
+}
+
+// v9: Candi arena — a temple courtyard at dawn. Indigo sky melting into a
+// rose-and-gold horizon, drifting mist, a split gate (candi bentar) with a
+// mountain behind it, a stone statue, flickering torches, stone steps with
+// the crowd, a mossy stone floor and a dark-stone apron. Same ground line
+// (fighters stand at CFG.GROUND = 600), no ropes — a temple bout.
+const candiRand = mulberry32(20261201);
+const MOSS = [];
+for (let i = 0; i < 22; i++) {
+  MOSS.push({
+    x: 30 + candiRand() * 1220,
+    y: 566 + candiRand() * 66,
+    rx: 8 + candiRand() * 18,
+    ry: 3 + candiRand() * 4,
+  });
+}
+
+function drawCandi(ctx, frame, excite = 0) {
+  // Dawn sky: indigo up top, rose in the middle, gold at the horizon.
+  const sky = ctx.createLinearGradient(0, 0, 0, CFG.H);
+  sky.addColorStop(0, '#141433');
+  sky.addColorStop(0.45, '#5b2a4a');
+  sky.addColorStop(0.72, '#c65d3a');
+  sky.addColorStop(1, '#3d1f1f');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, CFG.W, CFG.H);
+
+  // A low gold sun rising behind the gate gap.
+  const sun = ctx.createRadialGradient(640, 470, 8, 640, 470, 170);
+  sun.addColorStop(0, 'rgba(255,214,120,0.85)');
+  sun.addColorStop(0.4, 'rgba(255,170,60,0.4)');
+  sun.addColorStop(1, 'rgba(255,170,60,0)');
+  ctx.fillStyle = sun;
+  ctx.fillRect(640 - 170, 470 - 170, 340, 340);
+  ctx.fillStyle = '#ffd678';
+  ctx.beginPath();
+  ctx.arc(640, 470, 40, 0, Math.PI * 2);
+  ctx.fill();
+
+  // A distant mountain silhouette behind the gate gap.
+  ctx.fillStyle = '#241a33';
+  ctx.beginPath();
+  ctx.moveTo(430, 560);
+  ctx.lineTo(640, 380);
+  ctx.lineTo(850, 560);
+  ctx.closePath();
+  ctx.fill();
+
+  // Candi bentar (split gate): two stepped stone towers flanking the gap.
+  // Each tower is three tiers narrowing upward, with a moss cap.
+  for (const baseX of [400, 780]) {
+    const w0 = 110;
+    for (let tier = 0; tier < 3; tier++) {
+      const tw = w0 - tier * 24;
+      const th = 84 - tier * 10;
+      const ty = 560 - (tier + 1) * 84 + tier * 10;
+      ctx.fillStyle = '#6b6b6b';
+      ctx.fillRect(baseX, ty, tw, th);
+      ctx.fillStyle = '#4a4a4a';
+      ctx.fillRect(baseX, ty, tw, 6);
+      ctx.fillStyle = '#7d7d7d';
+      ctx.fillRect(baseX + 6, ty + 10, tw - 12, th - 16);
+    }
+    // Moss cap on the top tier.
+    ctx.fillStyle = '#5a7d4a';
+    ctx.fillRect(baseX + 8, 560 - 3 * 84 + 2 * 10, w0 - 48, 10);
+    // A small stone finial on top.
+    ctx.fillStyle = '#4a4a4a';
+    ctx.beginPath();
+    ctx.moveTo(baseX + (w0 - 48) / 2, 560 - 3 * 84 + 2 * 10 - 26);
+    ctx.lineTo(baseX + (w0 - 48) / 2 + 14, 560 - 3 * 84 + 2 * 10);
+    ctx.lineTo(baseX + (w0 - 48) / 2 - 14, 560 - 3 * 84 + 2 * 10);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Drifting mist bands across the courtyard (deterministic from frame).
+  ctx.fillStyle = 'rgba(255,255,255,0.09)';
+  for (let i = 0; i < 3; i++) {
+    const mx = 320 + i * 320 + Math.sin(frame * 0.01 + i * 2) * 24;
+    const my = 470 + i * 26;
+    ctx.beginPath();
+    ctx.ellipse(mx, my, 260, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Stone statue (a seated figure) on the right, dark against the dawn.
+  ctx.fillStyle = '#555555';
+  ctx.beginPath();
+  ctx.moveTo(1080, 560);
+  ctx.lineTo(1092, 516);
+  ctx.lineTo(1148, 516);
+  ctx.lineTo(1160, 560);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(1120, 496, 22, 26, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(1120, 462, 12, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#6b6b6b';
+  ctx.beginPath();
+  ctx.ellipse(1120, 496, 16, 20, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // The statue's arms resting on its lap.
+  ctx.strokeStyle = '#555555';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(1104, 486);
+  ctx.lineTo(1096, 516);
+  ctx.moveTo(1136, 486);
+  ctx.lineTo(1144, 516);
+  ctx.stroke();
+
+  // Torches with flickering flames (deterministic from the frame).
+  for (const tx of [300, 980]) {
+    ctx.fillStyle = '#3a2418';
+    ctx.fillRect(tx - 3, 448, 6, 112);
+    ctx.fillStyle = '#6b6b6b';
+    ctx.fillRect(tx - 10, 444, 20, 8);
+    const flick = Math.sin(frame * 0.3 + tx) * 3;
+    ctx.fillStyle = '#ff7a1a';
+    ctx.beginPath();
+    ctx.ellipse(tx, 430 + flick * 0.4, 10, 16 + flick, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffd23e';
+    ctx.beginPath();
+    ctx.ellipse(tx, 434 + flick * 0.4, 5, 9 + flick * 0.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Stone steps with the crowd standing on them behind the fight.
+  ctx.fillStyle = '#4a4a4a';
+  ctx.fillRect(0, 492, CFG.W, 14);
+  ctx.fillStyle = '#555555';
+  ctx.fillRect(0, 522, CFG.W, 14);
+  ctx.fillStyle = '#4a4a4a';
+  ctx.fillRect(0, 548, CFG.W, 12);
+  let ci = 0;
+  for (const c of CROWD) {
+    if (ci % 2 !== 0) { ci++; continue; }
+    ci++;
+    const bob = Math.sin(frame * 0.04 + c.ph) * (1.5 + excite * 7)
+      - (excite > 0 ? Math.abs(Math.sin(frame * 0.25 + c.ph)) * excite * 8 : 0);
+    const cy = 478 + (ci % 3) * 22;
+    ctx.fillStyle = c.shirt;
+    ctx.fillRect(c.x - 8, cy + 4 + bob, 16, 22);
+    ctx.fillStyle = c.skin;
+    ctx.beginPath();
+    ctx.arc(c.x, cy + bob, c.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Mossy stone floor (fighters stand on it; feet at CFG.GROUND = 600).
+  ctx.fillStyle = '#5d5d5d';
+  ctx.fillRect(0, 560, CFG.W, 80);
+  ctx.fillStyle = 'rgba(255,255,255,0.2)';
+  ctx.fillRect(0, 560, CFG.W, 4);
+  for (const m of MOSS) {
+    ctx.fillStyle = 'rgba(90,125,74,0.55)';
+    ctx.beginPath();
+    ctx.ellipse(m.x, m.y, m.rx, m.ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Centre logo circle under the fighters.
+  ctx.strokeStyle = 'rgba(217,160,91,0.55)';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(640, 600, 72, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(217,160,91,0.45)';
+  ctx.font = 'bold 20px "Arial Black", Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('CANDI', 640, 608);
+
+  // Dark-stone apron with the CANDI banner.
+  ctx.fillStyle = '#292524';
+  ctx.fillRect(0, 640, CFG.W, 80);
+  ctx.fillStyle = '#ffd23e';
+  ctx.fillRect(0, 640, CFG.W, 6);
+  ctx.font = 'bold 44px "Arial Black", Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('★ CANDI ★', CFG.W / 2, 682);
+
+  drawVignette(ctx);
 }
 
 // v7: Pasar Malam arena — a night-market street fight. Warm lantern light,

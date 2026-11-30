@@ -23,6 +23,9 @@ export function setupShot(game, n) {
     // Full anime stance: both fighters in guard stance, grounded and facing
     // each other — slim cel-shaded anime bodies, big eyes, spiky hair, ring
     // ropes and crowd behind them.
+    // v9: shot 1 debuts Dewi on the Candi arena — unless the URL asks for
+    // another arena explicitly (?stage=ring&shot=1 keeps the ring).
+    if (!new URLSearchParams(location.search).get('stage')) game.stage = 'candi';
     game.phase = 'fight';
     game.round = 1;
     game.timerFrames = 47 * 60;
