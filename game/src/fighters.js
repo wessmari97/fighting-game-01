@@ -41,6 +41,28 @@ export const FIGHTERS = {
     specialName: 'Tendangan Bulan Sabit',
     specialColor: '#7fe3ff',
   },
+  // v6: third fighter. Srikandi (Kipas/fan style): quickest feet, lighter
+  // hits, golden fan special. Female anime fighter — long ponytail, purple
+  // and gold kit; the renderer draws her with a top instead of bare pecs.
+  srikandi: {
+    id: 'srikandi',
+    name: 'SRIKANDI',
+    style: 'Kipas',
+    color: '#8b5cf6', // violet headband / trim
+    dark: '#4c1d95',
+    sash: '#ffd23e', // gold sash
+    skin: '#c98d64',
+    skinDark: '#9c6a44',
+    skinLight: '#e0aa7c',
+    shorts: '#6d28d9', // purple shorts
+    glove: '#ffd23e', // gold gloves
+    speed: 4.4,
+    punchDamage: 6,
+    kickDamage: 10,
+    specialName: 'Sabetan Kipas Emas',
+    specialColor: '#ffd23e',
+    female: true,
+  },
 };
 
 export function makeFighter(def, x, dir) {
@@ -223,31 +245,44 @@ export function hurtbox(f) {
   return { x0: f.x - CFG.FIGHTER_HALF, x1: f.x + CFG.FIGHTER_HALF, yTop: top, yBot: f.y };
 }
 
+// Deterministic "coin flips" for the CPU brain: a small integer hash of the
+// frame number and a salt. Same frame + same salt always gives the same
+// value, so the CPU plays identically every run — no Math.random, no clock,
+// no Date. This keeps replays and screenshots reproducible.
+export function detRand(frame, salt) {
+  let h = (frame * 2654435761 + salt * 40503 + 12345) >>> 0;
+  h ^= h >>> 15;
+  h = (h * 2246822519) >>> 0;
+  h ^= h >>> 13;
+  return h / 4294967296;
+}
+
 // Simple CPU brain: approach, strike in range, block sometimes, jump in.
-// Uses Math.random — gameplay only, never used for screenshots.
+// Deterministic: every decision comes from detRand(frame, salt), so the
+// same game state at the same frame always produces the same control.
 export function cpuControl(f, opp, frame) {
   const dist = Math.abs(opp.x - f.x);
   const ctl = { move: 0, jump: false, crouch: false, block: false, punch: false, kick: false, special: false };
   const oppAttacking = opp.state === 'punch' || opp.state === 'kick' || opp.state === 'special';
   if (f.state === 'hit' || f.state === 'ko') return ctl;
   // Block a likely incoming hit.
-  if (oppAttacking && dist < 200 && Math.random() < 0.45) {
+  if (oppAttacking && dist < 200 && detRand(frame, 11) < 0.45) {
     ctl.block = true;
     return ctl;
   }
   if (dist > 120) {
     ctl.move = opp.x > f.x ? 1 : -1;
-    if (Math.random() < 0.012) ctl.jump = true;
+    if (detRand(frame, 23) < 0.012) ctl.jump = true;
   } else if (dist > 70) {
     ctl.move = opp.x > f.x ? 1 : -1;
-    if (Math.random() < 0.06) ctl.kick = true;
+    if (detRand(frame, 37) < 0.06) ctl.kick = true;
   } else {
-    const r = Math.random();
+    const r = detRand(frame, 53);
     if (r < 0.3) ctl.punch = true;
     else if (r < 0.45) ctl.kick = true;
     else if (r < 0.5) ctl.crouch = true;
     else if (r < 0.55) ctl.move = opp.x > f.x ? -1 : 1;
   }
-  if (f.meter >= CFG.METER_MAX && dist < 200 && Math.random() < 0.5) ctl.special = true;
+  if (f.meter >= CFG.METER_MAX && dist < 200 && detRand(frame, 71) < 0.5) ctl.special = true;
   return ctl;
 }

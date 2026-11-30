@@ -18,6 +18,7 @@ const game = {
   phase: 'title', // title | intro | fight | roundEnd | matchEnd
   mode: '2p', // '2p' | 'cpu'
   fighters: [makeFighter(FIGHTERS.bara, 440, 1), makeFighter(FIGHTERS.bayu, 840, -1)],
+  picks: { p1: 'bara', p2: 'bayu' }, // v6: chosen fighters, changeable on title
   round: 1,
   timerFrames: CFG.ROUND_TIME * 60,
   frame: 0,
@@ -46,6 +47,13 @@ const game = {
     twoP: { x: 340, y: 500, w: 260, h: 72, label: '2 PEMAIN', hint: 'tekan Enter', hover: false },
     cpu: { x: 680, y: 500, w: 260, h: 72, label: 'VS CPU', hint: 'tekan C', hover: false },
     rematch: { x: 490, y: 500, w: 300, h: 72, label: 'TANDING ULANG', hint: 'tekan R', hover: false },
+    // v6 fighter select: three portraits per row on the title screen.
+    selP1bara: { x: 470, y: 584, w: 46, h: 46, pick: { slot: 'p1', id: 'bara' }, hover: false },
+    selP1bayu: { x: 530, y: 584, w: 46, h: 46, pick: { slot: 'p1', id: 'bayu' }, hover: false },
+    selP1srikandi: { x: 590, y: 584, w: 46, h: 46, pick: { slot: 'p1', id: 'srikandi' }, hover: false },
+    selP2bara: { x: 470, y: 640, w: 46, h: 46, pick: { slot: 'p2', id: 'bara' }, hover: false },
+    selP2bayu: { x: 530, y: 640, w: 46, h: 46, pick: { slot: 'p2', id: 'bayu' }, hover: false },
+    selP2srikandi: { x: 590, y: 640, w: 46, h: 46, pick: { slot: 'p2', id: 'srikandi' }, hover: false },
   },
 };
 
@@ -64,6 +72,19 @@ function saveRecord() {
   try {
     localStorage.setItem('silat-street-record', JSON.stringify(game.record));
   } catch { /* storage unavailable */ }
+}
+
+// v6: choose the fighters for the next match. Unknown ids fall back to the
+// defaults (bara / bayu); both slots may not pick the same fighter — the
+// other slot keeps its current pick instead.
+export function pickFighters(p1id, p2id) {
+  const valid = (id, fallback) => (id && FIGHTERS[id] ? id : fallback);
+  const p1 = valid(p1id, game.picks.p1);
+  let p2 = valid(p2id, game.picks.p2);
+  if (p2 === p1) p2 = game.picks.p2 === p1 ? (p1 === 'bara' ? 'bayu' : 'bara') : game.picks.p2;
+  game.picks = { p1, p2 };
+  game.fighters = [makeFighter(FIGHTERS[p1], 440, 1), makeFighter(FIGHTERS[p2], 840, -1)];
+  return { ...game.picks };
 }
 
 function resetRound() {
@@ -102,6 +123,8 @@ function resetRound() {
 function startMatch(mode) {
   game.mode = mode;
   game.round = 1;
+  // Rebuild the fighters from the title-screen picks (or the URL params).
+  pickFighters(game.picks.p1, game.picks.p2);
   game.fighters[0].wins = 0;
   game.fighters[1].wins = 0;
   game.fighters[0].meter = 0;
@@ -109,7 +132,7 @@ function startMatch(mode) {
   resetRound();
   game.phase = 'intro';
   game.phaseT = 0;
-  game.banner = { text: 'RONDE 1', sub: 'BARA vs BAYU', color: '#ffd23e', age: 0, pop: true };
+  game.banner = { text: 'RONDE 1', sub: `${game.fighters[0].name} vs ${game.fighters[1].name}`, color: '#ffd23e', age: 0, pop: true };
   if (game.sfx) game.sfx.round();
 }
 
@@ -215,7 +238,15 @@ function step() {
         resetRound();
         game.phase = 'intro';
         game.phaseT = 0;
-        game.banner = { text: `RONDE ${game.round}`, sub: 'BARA vs BAYU', color: '#ffd23e', age: 0, pop: true };
+        // v6: call out match point — a fighter one round from the match.
+        const mp = p1.wins === CFG.ROUNDS_TO_WIN - 1 ? p1
+          : p2.wins === CFG.ROUNDS_TO_WIN - 1 ? p2 : null;
+        game.banner = {
+          text: `RONDE ${game.round}`,
+          sub: mp ? `${mp.name} MATCH POINT — menang ronde ini = juara!`
+            : `${p1.name} vs ${p2.name}`,
+          color: '#ffd23e', age: 0, pop: true,
+        };
         if (game.sfx) game.sfx.round();
       }
     }
@@ -296,6 +327,15 @@ function handleGlobalKeys() {
       startMatch('cpu');
       if (game.sfx) game.sfx.click();
     }
+    // v6: fighter select — 1/2/3 pick P1, 7/8/9 pick P2.
+    const p1Keys = { Digit1: 'bara', Digit2: 'bayu', Digit3: 'srikandi' };
+    const p2Keys = { Digit7: 'bara', Digit8: 'bayu', Digit9: 'srikandi' };
+    for (const [code, id] of Object.entries(p1Keys)) {
+      if (input.wasPressed(code)) pickFighters(id, game.picks.p2);
+    }
+    for (const [code, id] of Object.entries(p2Keys)) {
+      if (input.wasPressed(code)) pickFighters(game.picks.p1, id);
+    }
   } else if (game.phase === 'matchEnd') {
     if (input.wasPressed('Enter')) {
       game.phase = 'title';
@@ -338,6 +378,15 @@ canvas.addEventListener('click', (e) => {
   if (game.phase === 'title') {
     if (inButton(p, game.buttons.twoP)) startMatch('2p');
     else if (inButton(p, game.buttons.cpu)) startMatch('cpu');
+    else {
+      // v6: click a fighter portrait to pick that slot.
+      for (const b of Object.values(game.buttons)) {
+        if (b.pick && inButton(p, b)) pickFighters(
+          b.pick.slot === 'p1' ? b.pick.id : game.picks.p1,
+          b.pick.slot === 'p2' ? b.pick.id : game.picks.p2,
+        );
+      }
+    }
   } else if (game.phase === 'matchEnd') {
     if (inButton(p, game.buttons.rematch)) startMatch(game.mode);
   }
@@ -420,8 +469,13 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
-// Deterministic screenshot poses (?shot=1..4).
+// Fighter picks (?p1=bara|bayu|srikandi&p2=...) and deterministic
+// screenshot poses (?shot=1..4). Picks apply before the shot pose, so a
+// shot URL can feature any fighter (e.g. ?p2=srikandi&shot=1).
 const params = new URLSearchParams(location.search);
+if (params.get('p1') || params.get('p2')) {
+  pickFighters(params.get('p1'), params.get('p2'));
+}
 const shot = Number(params.get('shot') || 0);
 if (shot >= 1 && shot <= 4) {
   setupShot(game, shot);
@@ -431,14 +485,19 @@ if (shot >= 1 && shot <= 4) {
 window.__game = {
   game,
   start: (mode) => startMatch(mode || '2p'),
+  pick: (p1, p2) => pickFighters(p1, p2),
+  fighters: () => Object.keys(FIGHTERS),
+  cpu: (f, opp, frame) => cpuControl(f, opp, frame),
   snapshot: () => ({
     phase: game.phase,
     mode: game.mode,
     round: game.round,
     timer: Math.ceil(game.timerFrames / 60),
     paused: game.paused,
-    p1: { hp: game.fighters[0].hp, meter: game.fighters[0].meter, state: game.fighters[0].state, wins: game.fighters[0].wins, x: game.fighters[0].x, shadow: shadowMetrics(game.fighters[0]) },
-    p2: { hp: game.fighters[1].hp, meter: game.fighters[1].meter, state: game.fighters[1].state, wins: game.fighters[1].wins, x: game.fighters[1].x, shadow: shadowMetrics(game.fighters[1]) },
+    picks: { ...game.picks },
+    banner: game.banner ? { text: game.banner.text, sub: game.banner.sub || null } : null,
+    p1: { id: game.fighters[0].id, name: game.fighters[0].name, hp: game.fighters[0].hp, meter: game.fighters[0].meter, state: game.fighters[0].state, wins: game.fighters[0].wins, x: game.fighters[0].x, shadow: shadowMetrics(game.fighters[0]) },
+    p2: { id: game.fighters[1].id, name: game.fighters[1].name, hp: game.fighters[1].hp, meter: game.fighters[1].meter, state: game.fighters[1].state, wins: game.fighters[1].wins, x: game.fighters[1].x, shadow: shadowMetrics(game.fighters[1]) },
     fx: {
       dmg: game.damageNumbers.length,
       dust: game.dust.length,

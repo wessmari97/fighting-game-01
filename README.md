@@ -110,6 +110,21 @@ when a fighter is hit. The KO pose matches: slimmer outlined limbs, a
 cel-outlined chest, simple pec curves. Ring, HUD, effects and gameplay are
 unchanged, and so is the `main.ts` run fix from v4.
 
+## v6 third fighter, deterministic CPU, match point (new)
+
+Three fighters now, and the match is a real best of 3. **Srikandi** joins
+Bara and Bayu: a female anime silat fighter (Kipas/fan style, purple and
+gold kit, long ponytail, gold gloves), quicker feet than Bayu, lighter hits
+than Bara, and her own special — **Sabetan Kipas Emas**, a golden fan sweep
+with orbiting petals. Pick any fighter on the title screen (click a
+portrait, or keys 1/2/3 for P1 and 7/8/9 for P2) or with `?p1=&p2=` in the
+URL. **Best of 3 is now called out**: the round intro and the HUD both show
+`MATCH POINT` when a fighter is one round from the match. **VS CPU is now
+deterministic**: the CPU brain no longer uses `Math.random` — every
+decision comes from a hash of the frame number, so the same game state at
+the same frame always plays the same. Ring, HUD, effects, the v5 anime
+bodies and the `main.ts` run fix are unchanged.
+
 ## Files
 
 - `game/index.html`, `game/style.css` — page and canvas chrome.
@@ -135,9 +150,9 @@ unchanged, and so is the `main.ts` run fix from v4.
 
 Rendered from the game's own code with Playwright (1280×720 JPEG):
 
-1. `1-muscle.jpg` — both fighters in guard stance: slim cel-shaded anime
-   bodies, big eyes and spiky hair, shorts, gloves, headbands, shadows, ring
-   ropes and crowd behind them.
+1. `1-muscle.jpg` — Bara vs Srikandi in guard stance: slim cel-shaded anime
+   bodies, big eyes, spiky hair and Srikandi's long ponytail, shorts, gloves,
+   headbands, shadows, ring ropes and crowd behind them.
 2. `2-punch.jpg` — punch connects: speed lines, impact flash, spark burst,
    impact ring, floating damage number, small screen shake.
 3. `3-special.jpg` — Bara's tiger rush: motion-trail ghosts, big spark burst,
@@ -153,14 +168,15 @@ locally, serve `game/` with any static server (for example
 
 Deterministic screenshots (`?shot=1..4`) and the Playwright gameplay tests
 live in the workspace as `fighting-shots.mjs` and `fighting-tests.mjs`; both
-serve `game/` on a local port and drive the real keyboard. All 38 gameplay
+serve `game/` on a local port and drive the real keyboard. All 50 gameplay
 tests pass with zero JavaScript errors (19 from v1 plus 5 v2 effect checks:
 shadow scale, landing dust, damage numbers, motion trail, KO zoom — plus 6
 v3 muscle checks that sample the canvas for chest skin, glove and shorts
 colours and abs shading, plus 6 v4 checks for the anime eye, spiky hair and
 the ring floor, rope and apron, plus 2 v5 checks for the cel outline and the
-anger mark), and `main.ts` run twice produces a byte-identical
-`dossier.json`.
+anger mark, plus 12 v6 checks for Srikandi's roster, pick and renders, the
+deterministic CPU, the match-point banner and her special), and `main.ts`
+run twice produces a byte-identical `dossier.json`.
 
 ## License
 

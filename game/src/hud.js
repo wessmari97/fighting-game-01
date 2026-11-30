@@ -1,5 +1,6 @@
 // Silat Street — HUD: health bars, timer, round pips, special meters, banners.
 import { CFG } from './config.js';
+import { FIGHTERS } from './fighters.js';
 
 function bar(ctx, x, y, w, h, frac, color, ghostFrac, flip) {
   // Frame.
@@ -80,11 +81,13 @@ export function drawHUD(ctx, game) {
   ctx.textAlign = 'right';
   ctx.fillText(p2.meter >= CFG.METER_MAX ? `${p2.specialName.toUpperCase()} — SIAP! (,)` : 'SPECIAL', CFG.W - 108, 92);
 
-  // Round label.
-  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  // Round label (+ match point callout, v6).
+  const mp = p1.wins === CFG.ROUNDS_TO_WIN - 1 ? p1
+    : p2.wins === CFG.ROUNDS_TO_WIN - 1 ? p2 : null;
+  ctx.fillStyle = mp ? '#ffd23e' : 'rgba(255,255,255,0.85)';
   ctx.font = 'bold 15px Arial, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(`RONDE ${game.round}`, CFG.W / 2, 104);
+  ctx.fillText(mp ? `RONDE ${game.round} · MATCH POINT — ${mp.name}` : `RONDE ${game.round}`, CFG.W / 2, 104);
 
   // Mobile-style control hints (visual only, like the reference): a D-pad
   // bottom-left and action buttons bottom-right.
@@ -245,7 +248,7 @@ export function drawTitle(ctx, game) {
   ctx.fillText('Duel pencak silat di gang pasar malam — dua pemain, satu layar', CFG.W / 2, 196);
   ctx.fillStyle = '#ffb08a';
   ctx.font = 'bold 22px Arial, sans-serif';
-  ctx.fillText('BARA (Harimau)  vs  BAYU (Merpati) — best of 3, 60 detik per ronde', CFG.W / 2, 232);
+  ctx.fillText('BARA (Harimau) · BAYU (Merpati) · SRIKANDI (Kipas) — best of 3, 60 detik per ronde', CFG.W / 2, 232);
 
   // Controls panel.
   ctx.fillStyle = 'rgba(0,0,0,0.55)';
@@ -256,9 +259,9 @@ export function drawTitle(ctx, game) {
   ctx.fillStyle = '#ffffff';
   ctx.font = '18px Arial, sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText('Pemain 1 — BARA:  A/D gerak · W lompat · S jongkok', 320, 300);
+  ctx.fillText(`Pemain 1 — ${game.fighters[0].name}:  A/D gerak · W lompat · S jongkok`, 320, 300);
   ctx.fillText('                        F pukul · G tendang · H tahan · J jurus', 320, 328);
-  ctx.fillText('Pemain 2 — BAYU:  ←/→ gerak · ↑ lompat · ↓ jongkok', 320, 360);
+  ctx.fillText(`Pemain 2 — ${game.fighters[1].name}:  ←/→ gerak · ↑ lompat · ↓ jongkok`, 320, 360);
   ctx.fillText('                        K pukul · L tendang · . tahan · , jurus', 320, 388);
   ctx.fillStyle = '#ffd23e';
   ctx.textAlign = 'center';
@@ -268,12 +271,40 @@ export function drawTitle(ctx, game) {
   drawButton(ctx, game.buttons.twoP);
   drawButton(ctx, game.buttons.cpu);
 
+  // v6 fighter select: two rows of portraits (P1 row, P2 row), clickable
+  // or with keys 1/2/3 (P1) and 7/8/9 (P2).
+  const selIds = ['bara', 'bayu', 'srikandi'];
+  const selKeys = { p1: ['1', '2', '3'], p2: ['7', '8', '9'] };
+  for (const slot of ['p1', 'p2']) {
+    ctx.textAlign = 'right';
+    ctx.font = 'bold 16px Arial, sans-serif';
+    ctx.fillStyle = '#ffd23e';
+    const ly = slot === 'p1' ? 616 : 672;
+    ctx.fillText(slot === 'p1' ? 'P1 (1/2/3):' : 'P2 (7/8/9):', 460, ly);
+    for (let i = 0; i < 3; i++) {
+      const id = selIds[i];
+      const b = game.buttons[`sel${slot === 'p1' ? 'P1' : 'P2'}${id}`];
+      drawPortrait(ctx, FIGHTERS[id], b.x, b.y, 46, slot === 'p2');
+      const selected = game.picks[slot] === id;
+      ctx.strokeStyle = selected ? '#ffd23e' : (b.hover ? 'rgba(255,255,255,0.8)' : 'rgba(255,255,255,0.25)');
+      ctx.lineWidth = selected ? 3 : 2;
+      ctx.strokeRect(b.x - 2, b.y - 2, 50, 50);
+      // Key number chip at the portrait's bottom-right corner.
+      ctx.fillStyle = 'rgba(0,0,0,0.7)';
+      ctx.fillRect(b.x + 30, b.y + 30, 16, 16);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 12px Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(selKeys[slot][i], b.x + 38, b.y + 42);
+    }
+  }
+
   // Best record.
-  const rec = game.record || { bara: 0, bayu: 0 };
+  const rec = game.record || { bara: 0, bayu: 0, srikandi: 0 };
   ctx.fillStyle = 'rgba(255,255,255,0.8)';
   ctx.font = '16px Arial, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(`Rekor kemenangan — BARA ${rec.bara} · BAYU ${rec.bayu}`, CFG.W / 2, 660);
+  ctx.fillText(`Rekor kemenangan — BARA ${rec.bara || 0} · BAYU ${rec.bayu || 0} · SRIKANDI ${rec.srikandi || 0}`, CFG.W / 2, 712);
 }
 
 function drawButton(ctx, b) {

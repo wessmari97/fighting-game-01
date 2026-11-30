@@ -135,6 +135,7 @@ export function drawFighter(ctx, f, frame) {
   }
 
   const d = f.dir;
+  const limbK = f.female ? 0.85 : 1; // slimmer anime limbs for Srikandi
   const bob = f.state === 'idle' ? Math.sin(frame * 0.08 + (f.id === 'bayu' ? 2 : 0)) * 2 : 0;
   const crouchK = (f.state === 'crouch' || f.crouching) ? 0.72 : 1;
   const hipY = f.y - 96 * crouchK + bob * 0.3;
@@ -173,10 +174,10 @@ export function drawFighter(ctx, f, frame) {
   const backKnee = { x: (hx + backFoot.x) / 2 - d * 6, y: (hipY + backFoot.y) / 2 + 8 };
   // Slimmer anime legs: thinner thighs and calves, bare feet.
   const kickFlex = (f.state === 'kick' || (f.state === 'special' && f.id === 'bayu')) ? 0.35 + 0.65 * atkP : 0.25;
-  muscleLimb(ctx, hx, hipY, frontKnee.x, frontKnee.y, 15, kickFlex, f.skin, f.skinDark, f.skinLight);
-  muscleLimb(ctx, frontKnee.x, frontKnee.y, frontFoot.x, frontFoot.y, 11, 0.45, f.skin, f.skinDark, f.skinLight);
-  muscleLimb(ctx, hx, hipY, backKnee.x, backKnee.y, 15, 0.2, f.skin, f.skinDark, f.skinLight);
-  muscleLimb(ctx, backKnee.x, backKnee.y, backFoot.x, backFoot.y, 11, 0.4, f.skin, f.skinDark, f.skinLight);
+  muscleLimb(ctx, hx, hipY, frontKnee.x, frontKnee.y, 15 * limbK, kickFlex, f.skin, f.skinDark, f.skinLight);
+  muscleLimb(ctx, frontKnee.x, frontKnee.y, frontFoot.x, frontFoot.y, 11 * limbK, 0.45, f.skin, f.skinDark, f.skinLight);
+  muscleLimb(ctx, hx, hipY, backKnee.x, backKnee.y, 15 * limbK, 0.2, f.skin, f.skinDark, f.skinLight);
+  muscleLimb(ctx, backKnee.x, backKnee.y, backFoot.x, backFoot.y, 11 * limbK, 0.4, f.skin, f.skinDark, f.skinLight);
   circ(ctx, frontFoot.x, frontFoot.y - 2, 8, f.dark);
   circ(ctx, backFoot.x, backFoot.y - 2, 8, f.dark);
   // Boxing shorts over the hips and upper thighs, waistband in sash colour.
@@ -194,12 +195,13 @@ export function drawFighter(ctx, f, frame) {
   ctx.fillStyle = f.sash;
   ctx.fillRect(hx - 25, hipY - 12, 50, 7);
 
-  // --- Torso (bare muscular chest, like the reference boxers) ---
+  // --- Torso: Srikandi wears a purple top with gold trim; the men fight
+  // bare-chested, like the reference boxers. ---
   // Torso twists toward the opponent as a punch extends.
   const twist = (f.state === 'punch' || f.state === 'special') && atk ? d * 8 * atkP : 0;
   const chestX = shX + twist;
   // Chest: rounded trapezoid, wide at the shoulders, narrow at the waist.
-  ctx.fillStyle = f.skin;
+  ctx.fillStyle = f.female ? f.shorts : f.skin;
   ctx.beginPath();
   ctx.moveTo(chestX - 23, shY - 4);
   ctx.quadraticCurveTo(chestX - 26, shY + 22, chestX - 16, hipY + 2);
@@ -208,44 +210,54 @@ export function drawFighter(ctx, f, frame) {
   ctx.quadraticCurveTo(chestX, shY - 14, chestX - 23, shY - 4);
   ctx.closePath();
   ctx.fill();
-  // Pecs, anime style: two clean curved lines, no 3D plates.
-  ctx.strokeStyle = f.skinDark;
-  ctx.globalAlpha = 0.7;
-  ctx.lineWidth = 2;
-  for (const side of [-1, 1]) {
+  if (f.female) {
+    // Gold trim along the top's lower edge.
+    ctx.strokeStyle = f.sash;
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(chestX + side * 2, shY + 12);
-    ctx.quadraticCurveTo(chestX + side * 12, shY + 22, chestX + side * 20, shY + 12);
+    ctx.moveTo(chestX - 17, hipY - 2);
+    ctx.quadraticCurveTo(chestX, hipY + 6, chestX + 17, hipY - 2);
     ctx.stroke();
-  }
-  ctx.globalAlpha = 1;
-  // Abs: centre line plus three horizontal separations.
-  ctx.strokeStyle = f.skinDark;
-  ctx.globalAlpha = 0.65;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(chestX, shY + 30);
-  ctx.lineTo(chestX, hipY - 2);
-  ctx.stroke();
-  for (let i = 0; i < 3; i++) {
-    const ay = shY + 38 + i * 9;
+  } else {
+    // Pecs, anime style: two clean curved lines, no 3D plates.
+    ctx.strokeStyle = f.skinDark;
+    ctx.globalAlpha = 0.7;
+    ctx.lineWidth = 2;
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(chestX + side * 2, shY + 12);
+      ctx.quadraticCurveTo(chestX + side * 12, shY + 22, chestX + side * 20, shY + 12);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    // Abs: centre line plus three horizontal separations.
+    ctx.strokeStyle = f.skinDark;
+    ctx.globalAlpha = 0.65;
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(chestX - 13, ay);
-    ctx.lineTo(chestX + 13, ay);
+    ctx.moveTo(chestX, shY + 30);
+    ctx.lineTo(chestX, hipY - 2);
     ctx.stroke();
+    for (let i = 0; i < 3; i++) {
+      const ay = shY + 38 + i * 9;
+      ctx.beginPath();
+      ctx.moveTo(chestX - 13, ay);
+      ctx.lineTo(chestX + 13, ay);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    // Highlight down the chest's front edge.
+    ctx.strokeStyle = f.skinLight;
+    ctx.globalAlpha = 0.5;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(chestX + d * 12, shY + 2);
+    ctx.lineTo(chestX + d * 8, hipY - 4);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
   }
-  ctx.globalAlpha = 1;
-  // Highlight down the chest's front edge.
-  ctx.strokeStyle = f.skinLight;
-  ctx.globalAlpha = 0.5;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(chestX + d * 12, shY + 2);
-  ctx.lineTo(chestX + d * 8, hipY - 4);
-  ctx.stroke();
-  ctx.globalAlpha = 1;
   // Cel shadow: a flat dark band down the torso's far edge.
-  ctx.fillStyle = f.skinDark;
+  ctx.fillStyle = f.female ? f.dark : f.skinDark;
   ctx.globalAlpha = 0.35;
   ctx.beginPath();
   ctx.moveTo(chestX - d * 23, shY - 4);
@@ -317,10 +329,10 @@ export function drawFighter(ctx, f, frame) {
   }
   // Slimmer anime arms: thinner upper arms and forearms, gloves on.
   const flex = (f.state === 'punch' || f.state === 'special') && atk ? 0.4 + 0.6 * atkP : 0.35;
-  muscleLimb(ctx, sh.x, sh.y, frontElbow.x, frontElbow.y, 12, flex, f.skin, f.skinDark, f.skinLight);
-  muscleLimb(ctx, frontElbow.x, frontElbow.y, frontHand.x, frontHand.y, 10, 0.5, f.skin, f.skinDark, f.skinLight);
-  muscleLimb(ctx, sh.x, sh.y, backElbow.x, backElbow.y, 12, 0.3, f.skin, f.skinDark, f.skinLight);
-  muscleLimb(ctx, backElbow.x, backElbow.y, backHand.x, backHand.y, 10, 0.45, f.skin, f.skinDark, f.skinLight);
+  muscleLimb(ctx, sh.x, sh.y, frontElbow.x, frontElbow.y, 12 * limbK, flex, f.skin, f.skinDark, f.skinLight);
+  muscleLimb(ctx, frontElbow.x, frontElbow.y, frontHand.x, frontHand.y, 10 * limbK, 0.5, f.skin, f.skinDark, f.skinLight);
+  muscleLimb(ctx, sh.x, sh.y, backElbow.x, backElbow.y, 12 * limbK, 0.3, f.skin, f.skinDark, f.skinLight);
+  muscleLimb(ctx, backElbow.x, backElbow.y, backHand.x, backHand.y, 10 * limbK, 0.45, f.skin, f.skinDark, f.skinLight);
   // Gloves with a white cuff at the wrist.
   for (const [hand, elbow] of [[frontHand, frontElbow], [backHand, backElbow]]) {
     circ(ctx, hand.x, hand.y, 12, f.glove);
@@ -362,25 +374,82 @@ export function drawFighter(ctx, f, frame) {
     ctx.globalAlpha = 1;
   }
 
+  // Srikandi special: golden fan arcs around the spinning strike.
+  if (f.state === 'special' && f.id === 'srikandi' && atk) {
+    // Open fan at the front hand: gold semicircle with spokes.
+    const fx0 = frontHand.x, fy0 = frontHand.y;
+    ctx.fillStyle = f.specialColor;
+    ctx.globalAlpha = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(fx0, fy0);
+    ctx.arc(fx0, fy0, 30, d > 0 ? -Math.PI / 2 : Math.PI / 2, d > 0 ? Math.PI / 2 : Math.PI * 1.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = f.dark;
+    ctx.lineWidth = 2;
+    for (let i = -2; i <= 2; i++) {
+      ctx.beginPath();
+      ctx.moveTo(fx0, fy0);
+      ctx.lineTo(fx0 + d * 30 * Math.cos(i * 0.35), fy0 + 30 * Math.sin(i * 0.35) - 6);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    // Gold petals orbiting the fighter.
+    for (let i = 0; i < 6; i++) {
+      const a = frame * 0.18 + (i * Math.PI) / 3;
+      const px = f.x + Math.cos(a) * 84;
+      const py = f.y - 100 + Math.sin(a) * 52;
+      ctx.fillStyle = i % 2 === 0 ? '#ffd23e' : '#ffe98a';
+      ctx.beginPath();
+      ctx.ellipse(px, py, 9, 5, a, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
   // --- Head: anime style (wibu) — big eyes, spiky hair, headband ---
   const hx2 = shX + lean * 0.4;
   // Face.
   circ(ctx, hx2, headY, 20, f.skin);
-  // Spiky anime hair: a cap over the crown plus triangles fanning upward,
-  // in the fighter's dark colour; the headband covers the spike bases.
-  ctx.fillStyle = f.dark;
-  ctx.beginPath();
-  ctx.arc(hx2, headY - 2, 20, Math.PI * 1.05, Math.PI * 1.95);
-  ctx.closePath();
-  ctx.fill();
-  ctx.beginPath();
-  for (const [x1, y1, x2, y2, x3, y3] of [[-18, -8, -26, -30, -8, -16], [-8, -16, -10, -36, 4, -18], [2, -18, 8, -38, 16, -16], [12, -15, 24, -30, 20, -6], [18, -8, 30, -18, 20, 2]]) {
-    ctx.moveTo(hx2 + x1, headY + y1);
-    ctx.lineTo(hx2 + x2, headY + y2);
-    ctx.lineTo(hx2 + x3, headY + y3);
+  if (f.female) {
+    // Srikandi: long ponytail flowing behind, tied with a gold band,
+    // plus a short fringe — no spiky crown.
+    ctx.fillStyle = f.dark;
+    ctx.beginPath();
+    ctx.arc(hx2, headY - 2, 20, Math.PI * 1.05, Math.PI * 1.95);
     ctx.closePath();
+    ctx.fill();
+    const sway = Math.sin(frame * 0.15) * 6;
+    ctx.beginPath();
+    ctx.moveTo(hx2 - d * 12, headY - 14);
+    ctx.quadraticCurveTo(hx2 - d * 44, headY - 6 + sway, hx2 - d * 40, headY + 52 + sway);
+    ctx.quadraticCurveTo(hx2 - d * 30, headY + 66 + sway, hx2 - d * 22, headY + 46);
+    ctx.quadraticCurveTo(hx2 - d * 18, headY + 8, hx2 - d * 12, headY - 14);
+    ctx.closePath();
+    ctx.fill();
+    // Gold hair tie where the ponytail starts.
+    circ(ctx, hx2 - d * 16, headY - 8, 5, f.sash);
+    // Fringe: three short points across the forehead.
+    ctx.beginPath();
+    ctx.moveTo(hx2 - 14, headY - 12); ctx.lineTo(hx2 - 8, headY + 2); ctx.lineTo(hx2 - 2, headY - 12); ctx.closePath();
+    ctx.moveTo(hx2 + 2, headY - 12); ctx.lineTo(hx2 + 8, headY + 2); ctx.lineTo(hx2 + 14, headY - 12); ctx.closePath();
+    ctx.fill();
+  } else {
+    // Spiky anime hair: a cap over the crown plus triangles fanning upward,
+    // in the fighter's dark colour; the headband covers the spike bases.
+    ctx.fillStyle = f.dark;
+    ctx.beginPath();
+    ctx.arc(hx2, headY - 2, 20, Math.PI * 1.05, Math.PI * 1.95);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    for (const [x1, y1, x2, y2, x3, y3] of [[-18, -8, -26, -30, -8, -16], [-8, -16, -10, -36, 4, -18], [2, -18, 8, -38, 16, -16], [12, -15, 24, -30, 20, -6], [18, -8, 30, -18, 20, 2]]) {
+      ctx.moveTo(hx2 + x1, headY + y1);
+      ctx.lineTo(hx2 + x2, headY + y2);
+      ctx.lineTo(hx2 + x3, headY + y3);
+      ctx.closePath();
+    }
+    ctx.fill();
   }
-  ctx.fill();
   // Headband with fluttering tails.
   ctx.fillStyle = f.color;
   ctx.fillRect(hx2 - 20, headY - 8, 40, 7);
@@ -467,39 +536,49 @@ function drawDown(ctx, f, frame) {
   const d = f.dir;
   const x = f.x;
   const y = CFG.GROUND;
-  // Lying muscular body: bare chest horizontal, pecs and abs visible,
-  // shorts, gloves, limbs sprawled.
-  // Torso: chest plate with pecs.
-  ctx.fillStyle = f.skin;
+  const limbK = f.female ? 0.85 : 1; // slimmer anime limbs for Srikandi
+  // Lying body: chest horizontal; Srikandi wears her purple top, the men
+  // lie bare-chested with pecs and abs visible. Shorts, gloves, limbs sprawled.
+  // Torso: chest plate (top for Srikandi, pecs for the men).
+  ctx.fillStyle = f.female ? f.shorts : f.skin;
   ctx.beginPath();
   ctx.ellipse(x - d * 15, y - 18, 52, 17, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = f.dark;
   ctx.lineWidth = 3;
   ctx.stroke();
-  for (const s of [-1, 1]) {
-    const px = x - d * (15 + s * 16);
-    ctx.strokeStyle = f.skinDark;
-    ctx.globalAlpha = 0.7;
-    ctx.lineWidth = 2;
+  if (f.female) {
+    // Gold trim across the top.
+    ctx.strokeStyle = f.sash;
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(px - 10, y - 24);
-    ctx.quadraticCurveTo(px, y - 12, px + 10, y - 24);
+    ctx.ellipse(x - d * 15, y - 18, 52, 17, 0, 0, Math.PI);
     ctx.stroke();
+  } else {
+    for (const s of [-1, 1]) {
+      const px = x - d * (15 + s * 16);
+      ctx.strokeStyle = f.skinDark;
+      ctx.globalAlpha = 0.7;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(px - 10, y - 24);
+      ctx.quadraticCurveTo(px, y - 12, px + 10, y - 24);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    // Abs lines along the belly.
+    ctx.strokeStyle = f.skinDark;
+    ctx.globalAlpha = 0.6;
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 3; i++) {
+      const ax = x + d * (18 + i * 9);
+      ctx.beginPath();
+      ctx.moveTo(ax, y - 28);
+      ctx.lineTo(ax, y - 8);
+      ctx.stroke();
+    }
     ctx.globalAlpha = 1;
   }
-  // Abs lines along the belly.
-  ctx.strokeStyle = f.skinDark;
-  ctx.globalAlpha = 0.6;
-  ctx.lineWidth = 2;
-  for (let i = 0; i < 3; i++) {
-    const ax = x + d * (18 + i * 9);
-    ctx.beginPath();
-    ctx.moveTo(ax, y - 28);
-    ctx.lineTo(ax, y - 8);
-    ctx.stroke();
-  }
-  ctx.globalAlpha = 1;
   // Shorts at the hips.
   ctx.fillStyle = f.shorts;
   ctx.fillRect(x + d * 34, y - 30, 34, 24);
@@ -512,23 +591,34 @@ function drawDown(ctx, f, frame) {
   ctx.arc(x - d * 88, y - 22, 19, Math.PI * 1.05, Math.PI * 1.95);
   ctx.closePath();
   ctx.fill();
-  // Anime spikes on the downed head.
-  ctx.beginPath();
-  const dx0 = x - d * 88, dy0 = y - 20;
-  ctx.moveTo(dx0 - 16, dy0 - 8); ctx.lineTo(dx0 - 22, dy0 - 28); ctx.lineTo(dx0 - 6, dy0 - 14); ctx.closePath();
-  ctx.moveTo(dx0 - 4, dy0 - 14); ctx.lineTo(dx0 - 2, dy0 - 34); ctx.lineTo(dx0 + 10, dy0 - 14); ctx.closePath();
-  ctx.moveTo(dx0 + 10, dy0 - 12); ctx.lineTo(dx0 + 24, dy0 - 26); ctx.lineTo(dx0 + 18, dy0 - 4); ctx.closePath();
-  ctx.fill();
+  if (f.female) {
+    // Srikandi's long hair spread on the canvas behind her head.
+    ctx.beginPath();
+    ctx.ellipse(x - d * 118, y - 14, 26, 10, -0.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(x - d * 104, y - 2, 20, 8, 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    circ(ctx, x - d * 100, y - 22, 5, f.sash); // gold hair tie
+  } else {
+    // Anime spikes on the downed head.
+    ctx.beginPath();
+    const dx0 = x - d * 88, dy0 = y - 20;
+    ctx.moveTo(dx0 - 16, dy0 - 8); ctx.lineTo(dx0 - 22, dy0 - 28); ctx.lineTo(dx0 - 6, dy0 - 14); ctx.closePath();
+    ctx.moveTo(dx0 - 4, dy0 - 14); ctx.lineTo(dx0 - 2, dy0 - 34); ctx.lineTo(dx0 + 10, dy0 - 14); ctx.closePath();
+    ctx.moveTo(dx0 + 10, dy0 - 12); ctx.lineTo(dx0 + 24, dy0 - 26); ctx.lineTo(dx0 + 18, dy0 - 4); ctx.closePath();
+    ctx.fill();
+  }
   ctx.fillStyle = f.color;
   ctx.fillRect(x - d * 106, y - 28, 36, 6);
   // Arms: one bent up, one out — gloves on.
-  muscleLimb(ctx, x - d * 60, y - 16, x - d * 30, y - 44, 10, 0.3, f.skin, f.skinDark, f.skinLight);
+  muscleLimb(ctx, x - d * 60, y - 16, x - d * 30, y - 44, 10 * limbK, 0.3, f.skin, f.skinDark, f.skinLight);
   circ(ctx, x - d * 30, y - 44, 11, f.glove);
-  muscleLimb(ctx, x - d * 40, y - 16, x - d * 6, y - 40, 10, 0.3, f.skin, f.skinDark, f.skinLight);
+  muscleLimb(ctx, x - d * 40, y - 16, x - d * 6, y - 40, 10 * limbK, 0.3, f.skin, f.skinDark, f.skinLight);
   circ(ctx, x - d * 6, y - 40, 11, f.glove);
   // Legs: slimmer anime legs, one bent, one straight.
-  muscleLimb(ctx, x + d * 60, y - 16, x + d * 66, y - 4, 12, 0.3, f.skin, f.skinDark, f.skinLight);
-  muscleLimb(ctx, x + d * 60, y - 16, x + d * 58, y - 34, 12, 0.3, f.skin, f.skinDark, f.skinLight);
+  muscleLimb(ctx, x + d * 60, y - 16, x + d * 66, y - 4, 12 * limbK, 0.3, f.skin, f.skinDark, f.skinLight);
+  muscleLimb(ctx, x + d * 60, y - 16, x + d * 58, y - 34, 12 * limbK, 0.3, f.skin, f.skinDark, f.skinLight);
   // Dizzy stars circling the head.
   for (let i = 0; i < 3; i++) {
     const a = frame * 0.06 + (i * Math.PI * 2) / 3;
